@@ -6,6 +6,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AppRoute.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\AppRoute.Contracts\AppRoute.Contracts.csproj" />
     <ProjectReference Include="..\AppRoute.Core\AppRoute.Core.csproj" />
     <ProjectReference Include="..\AppRoute.DriverControl\AppRoute.DriverControl.csproj" />

@@ -120,7 +120,11 @@ public sealed class ProcessTreeResolver
             }
 
             var sid = TryGetUserSid(handle);
-            identity = new ProcessIdentity(pid, creationTicks, pathBuf.ToString(), sid);
+            var rawPath = pathBuf.ToString();
+            string normalizedPath;
+            try { normalizedPath = Path.GetFullPath(rawPath); }
+            catch { normalizedPath = rawPath; }
+            identity = new ProcessIdentity(pid, creationTicks, normalizedPath, sid);
             return true;
         }
         finally

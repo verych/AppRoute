@@ -121,7 +121,11 @@ public static class PolicyCompiler
 
     internal static string NormalizePath(string? path)
     {
-        if (string.IsNullOrWhiteSpace(path) || path.Length > 32767 || !Path.IsPathFullyQualified(path))
+        if (string.IsNullOrWhiteSpace(path) || path.Length > 32767)
+            Fail("InvalidPath", "An absolute executable path is required.");
+        if (IsCanonicalWindowsExePath(path))
+            return path;
+        if (!Path.IsPathFullyQualified(path))
             Fail("InvalidPath", "An absolute executable path is required.");
         try
         {
@@ -136,6 +140,36 @@ public static class PolicyCompiler
         }
     }
 
+    private static bool IsCanonicalWindowsExePath(string path)
+    {
+        var len = path.Length;
+        if (len < 7) return false;
+        if (!char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] != '\\')
+            return false;
+        if (!path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        for (var i = 3; i < len; i++)
+        {
+            var c = path[i];
+            if (c < ' ' || c is '/' or ':' or '*' or '?' or '"' or '<' or '>' or '|')
+                return false;
+            if (c == '\\' && path[i - 1] == '\\')
+                return false;
+            if (c == '.' && path[i - 1] == '\\')
+            {
+                if (i + 1 == len || path[i + 1] == '\\')
+                    return false;
+                if (path[i + 1] == '.' && (i + 2 == len || path[i + 2] == '\\'))
+                    return false;
+            }
+            if ((c == ' ' || c == '.') && i + 1 < len && path[i + 1] == '\\')
+                return false;
+        }
+
+        return true;
+    }
+
     private static bool IsSafeHost(string? host) =>
         !string.IsNullOrWhiteSpace(host) && host.Length <= 253 &&
         !host.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '/' or '\\' or '@') &&
@@ -148,6 +182,8 @@ public static class PolicyCompiler
 public sealed class CompiledPolicy
 {
     private readonly CompiledRule[] rules;
+    private readonly HashSet<string> ruleExecutablePaths;
+    private readonly bool hasIncludeChildrenRule;
 
     internal CompiledPolicy(ulong generation, CompiledRule[] rules,
         IReadOnlyDictionary<Guid, ProxyDefinition> proxies)
@@ -155,6 +191,13 @@ public sealed class CompiledPolicy
         Generation = generation;
         this.rules = rules;
         Proxies = proxies;
+        ruleExecutablePaths = new HashSet<string>(rules.Length, StringComparer.OrdinalIgnoreCase);
+        foreach (var rule in rules)
+        {
+            ruleExecutablePaths.Add(rule.ExecutablePath);
+            if (rule.IncludeChildren)
+                hasIncludeChildrenRule = true;
+        }
     }
 
     public ulong Generation { get; }
@@ -164,6 +207,29 @@ public sealed class CompiledPolicy
     public bool ContainsProxyRule(Guid ruleId, Guid proxyId) =>
         rules.Any(r => r.Id == ruleId && r.Action == RouteAction.Proxy &&
             (r.ProxyId == proxyId || r.FallbackProxyIds.Contains(proxyId)));
+
+    public bool HasAnyRuleForProcess(ProcessIdentity? process, IReadOnlyList<ProcessIdentity>? verifiedAncestors)
+    {
+        if (rules.Length == 0 || process is null) return false;
+        var path = TryNormalizePath(process.ExecutablePath);
+        if (path is null) return false;
+        if (ruleExecutablePaths.Contains(path)) return true;
+        return hasIncludeChildrenRule && AnyAncestorMatchesRulePath(verifiedAncestors);
+    }
+
+    private bool AnyAncestorMatchesRulePath(IReadOnlyList<ProcessIdentity>? verifiedAncestors)
+    {
+        if (verifiedAncestors is null || verifiedAncestors.Count == 0) return false;
+        for (var i = 0; i < verifiedAncestors.Count; i++)
+        {
+            var ancestor = verifiedAncestors[i];
+            if (ancestor is null) continue;
+            var ancestorPath = TryNormalizePath(ancestor.ExecutablePath);
+            if (ancestorPath is not null && ruleExecutablePaths.Contains(ancestorPath))
+                return true;
+        }
+        return false;
+    }
 
     public bool HasDomainRulesForProcess(ProcessIdentity process, IReadOnlyList<ProcessIdentity>? verifiedAncestors)
     {
@@ -211,6 +277,15 @@ public sealed class CompiledPolicy
         string path;
         try { path = PolicyCompiler.NormalizePath(request.Process.ExecutablePath); }
         catch (PolicyValidationException) { return new PolicyDecision(RouteAction.Block, null, null, Generation, "InvalidProcessPath"); }
+
+        if (rules.Length == 0)
+            return new PolicyDecision(RouteAction.SystemDefault, null, null, Generation, "NoMatchingRule");
+
+        if (!ruleExecutablePaths.Contains(path) &&
+            (!hasIncludeChildrenRule || !AnyAncestorMatchesRulePath(request.VerifiedAncestors)))
+        {
+            return new PolicyDecision(RouteAction.SystemDefault, null, null, Generation, "NoMatchingRule");
+        }
 
         foreach (var rule in rules)
         {

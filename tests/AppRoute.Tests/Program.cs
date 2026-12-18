@@ -59,7 +59,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("P11 SOCKS5 UDP ASSOCIATE framing encodes and decodes IPv4/IPv6 datagrams", Socks5UdpFramingAsync),
     ("proxy discovery detects no-auth SOCKS5/HTTP, rejects auth/non-proxy, persists cache", ProxyDiscoveryProbeAndCacheAsync),
     ("IPC carries TestProxyDraft and ProxyTestResultDto ExternalIp", DraftProxyTestIpcRoundTripAsync),
-    ("StrangeVPN companion registry reconciles online, offline, reactivation, and route swaps", CompanionRegistryReconcileLifecycleAsync)
+    ("StrangeVPN companion registry reconciles online, offline, reactivation, and route swaps", CompanionRegistryReconcileLifecycleAsync),
+    ("Wintun table buffer sizing prevents LOH growth and route matching excludes tunnel LUID", WintunTableBufferSizingAndRouteMatchAsync),
+    ("Wintun self-process loop guard blocks looped SYN with RST without tracking flow", WintunSelfProcessLoopGuardAsync),
+    ("CompiledPolicy O(1) process fast path preserves inheritance and path normalization", CompiledPolicyFastPathAndNormalizationAsync)
 };
 var failures = 0;
 foreach (var test in tests)
@@ -1608,6 +1611,105 @@ static Task CompanionRegistryReconcileLifecycleAsync()
     {
         if (File.Exists(tmpFile)) File.Delete(tmpFile);
     }
+    return Task.CompletedTask;
+}
+
+static Task WintunTableBufferSizingAndRouteMatchAsync()
+{
+    // 1. Steady-state successful refreshes must NEVER grow the buffer monotonically.
+    var cap = IpHelperNative.ComputeNextBufferSize(0, 24_000, 0, insufficientBuffer: true);
+    Check(cap == 28_096, $"Expected initial buffer 28096, got {cap}.");
+    for (var i = 0; i < 10_000; i++)
+    {
+        var next = IpHelperNative.ComputeNextBufferSize(cap, 0, 24_000, insufficientBuffer: false);
+        Check(next == cap, $"Buffer size drifted on steady refresh #{i}: {cap} -> {next}.");
+    }
+
+    // 2. Insufficient buffer grows to required + slack; large over-allocation shrinks once usage drops.
+    var grown = IpHelperNative.ComputeNextBufferSize(cap, 200_000, 0, insufficientBuffer: true);
+    Check(grown == 204_096, $"Expected grown buffer 204096, got {grown}.");
+    var shrunk = IpHelperNative.ComputeNextBufferSize(grown, 0, 20_000, insufficientBuffer: false);
+    Check(shrunk == 24_096, $"Expected shrunk buffer 24096, got {shrunk}.");
+
+    // 3. Route matching must exclude tunnel LUID and return null when no physical route exists (IPv6 on IPv4-only host).
+    const ulong tunLuid = 0x1111_2222UL;
+    const ulong wifiLuid = 0x3333_4444UL;
+    var v6OnlyTun = new[]
+    {
+        new IpHelperNative.RouteEntry(tunLuid, 18, 1, 1, IPAddress.Parse("::").GetAddressBytes()),
+        new IpHelperNative.RouteEntry(tunLuid, 18, 1, 1, IPAddress.Parse("8000::").GetAddressBytes())
+    };
+    var targetV6 = IPAddress.Parse("2606:4700:4700::1111").GetAddressBytes();
+    Check(IpHelperNative.MatchRouteTable(v6OnlyTun, targetV6, tunLuid) is null,
+        "Expected null when only the excluded tunnel interface has IPv6 routes.");
+
+    var v4Mixed = new[]
+    {
+        new IpHelperNative.RouteEntry(tunLuid, 18, 1, 1, IPAddress.Parse("0.0.0.0").GetAddressBytes()),
+        new IpHelperNative.RouteEntry(tunLuid, 18, 1, 1, IPAddress.Parse("128.0.0.0").GetAddressBytes()),
+        new IpHelperNative.RouteEntry(wifiLuid, 12, 0, 25, IPAddress.Parse("0.0.0.0").GetAddressBytes())
+    };
+    var targetV4 = IPAddress.Parse("1.1.1.1").GetAddressBytes();
+    Check(IpHelperNative.MatchRouteTable(v4Mixed, targetV4, tunLuid) == 12u,
+        "Expected physical Wi-Fi interface 12 for IPv4 destination.");
+    return Task.CompletedTask;
+}
+
+static Task WintunSelfProcessLoopGuardAsync()
+{
+    var decision = WintunTunnelEngine.EvaluateSelfProcessDecision(42);
+    Check(decision.Action == RouteAction.Block && decision.RuleId is null && decision.Reason == "SelfProcessLoopGuard",
+        $"Self-process packets must be blocked to prevent loops, got {decision}.");
+
+    var tunV4 = IPAddress.Parse("172.19.0.1");
+    var peerV4 = IPAddress.Parse("172.19.0.2");
+    var tunV6 = IPAddress.Parse("fdfe:dcba:9876::1");
+    var peerV6 = IPAddress.Parse("fdfe:dcba:9876::2");
+    var nat = new PacketNatEngine(tunV4, peerV4, tunV6, peerV6, 40001, 40002);
+
+    var syn = BuildIpv4TcpPacket(tunV4, 54321, IPAddress.Parse("1.1.1.1"), 443, 1000, 0, 0x02);
+    var rstBuf = new byte[64];
+    var action = nat.ProcessPacket(
+        syn,
+        (_, _, _, _, _, _) => ((uint)Environment.ProcessId, 0L, decision),
+        rstBuf,
+        out var rstLen,
+        out _);
+
+    Check(action == PacketAction.InjectRst && rstLen == 40, $"Expected TCP RST for self-process loop, got {action} len={rstLen}.");
+    Check(nat.TrackedFlows == 0 && nat.ActiveFlowCount == 0, "Blocked self-process SYN must not create a NAT flow.");
+    Check(nat.MatchedRuleFlows == 0 && nat.AbortedFlows == 1, "Self-process guard should count AbortedFlows without inflating MatchedRuleFlows.");
+    return Task.CompletedTask;
+}
+
+static Task CompiledPolicyFastPathAndNormalizationAsync()
+{
+    var proxyId = Guid.NewGuid();
+    var parent = new ProcessIdentity(100, 1000, @"C:\Tools\parent.exe", null);
+    var child = new ProcessIdentity(101, 1001, @"C:\Tools\child.exe", null);
+    var unrelated = new ProcessIdentity(102, 1002, @"C:\Windows\System32\svchost.exe", null);
+    var nonCanonical = new ProcessIdentity(103, 1003, @"C:\Tools\Sub\..\parent.exe", null);
+    var forwardSlashes = new ProcessIdentity(104, 1004, @"C:/Tools/parent.exe", null);
+    var invalidExt = new ProcessIdentity(105, 1005, @"C:\Tools\script.bat", null);
+
+    var policy = PolicyCompiler.Compile(new PolicyDefinition(7,
+    [
+        new RuleDefinition(Guid.NewGuid(), 10, @"C:\Tools\parent.exe", IncludeChildren: true, RouteAction.Proxy, proxyId)
+    ],
+    [new ProxyDefinition(proxyId, "local", ProxyProtocol.Socks5, "127.0.0.1", 1080, false)]));
+
+    Check(policy.HasAnyRuleForProcess(parent, []), "Expected direct match.");
+    Check(policy.HasAnyRuleForProcess(child, [parent]), "Expected inherited child match.");
+    Check(!policy.HasAnyRuleForProcess(unrelated, []), "Unrelated process must fast-reject.");
+    Check(policy.HasAnyRuleForProcess(nonCanonical, []), "Non-canonical .. path must still normalize and match.");
+    Check(policy.HasAnyRuleForProcess(forwardSlashes, []), "Forward-slash path must still normalize and match.");
+
+    var d1 = policy.Evaluate(new ConnectionRequest(unrelated, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp));
+    Check(d1.Action == RouteAction.SystemDefault && d1.Reason == "NoMatchingRule", "Unrelated process should return SystemDefault.");
+    var d2 = policy.Evaluate(new ConnectionRequest(nonCanonical, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp));
+    Check(d2.Action == RouteAction.Proxy && d2.ProxyId == proxyId, "Non-canonical path must still evaluate to Proxy.");
+    var d3 = policy.Evaluate(new ConnectionRequest(invalidExt, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp));
+    Check(d3.Action == RouteAction.Block && d3.Reason == "InvalidProcessPath", "Non-exe path must still be rejected.");
     return Task.CompletedTask;
 }
 

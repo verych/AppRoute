@@ -77,17 +77,19 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
 
     private sealed class UdpNatSession : IDisposable
     {
-        public UdpNatSession(bool isIpv6, ushort clientPort, Socket socket)
+        public UdpNatSession(bool isIpv6, ushort clientPort, Socket socket, uint boundIfIndex)
         {
             IsIpv6 = isIpv6;
             ClientPort = clientPort;
             Socket = socket;
+            LastBoundIfIndex = boundIfIndex;
             LastActivityTicks = DateTime.UtcNow.Ticks;
         }
 
         public bool IsIpv6 { get; }
         public ushort ClientPort { get; }
         public Socket Socket { get; }
+        public uint LastBoundIfIndex;
         public long LastActivityTicks;
 
         public void Dispose() => Socket.Dispose();
@@ -167,16 +169,32 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
     private long nextUdpConnectionId = 0x4000_0000_0000_0000L;
 
     private const int MaxRecentConnections = 1000;
-    private const int MaxUdpOwnerCacheEntries = 4096;
+    private const int MaxUdpOwnerCacheEntries = 16384;
     private const int MaxQueuedUdpPackets = 4096;
+    private const long RelayErrorReportIntervalMs = 10_000;
     private static readonly long UdpOwnerCacheTtlTicks = TimeSpan.FromSeconds(2).Ticks;
+    private static readonly long UdpNegativeCacheTtlTicks = TimeSpan.FromMilliseconds(250).Ticks;
 
-    // Caches the per-port UDP owner lookup: resolving the owner PID dumps the whole UDP table and walks the
-    // process tree, which is far too expensive to repeat for every datagram on the single packet thread.
-    private sealed record UdpOwnerCacheEntry(bool Found, uint ProcessId, ResolvedProcessInfo? Process, long CachedTicks);
+    // Caches the per-port UDP owner lookup and whether that process matches any rule in the active policy:
+    // resolving the owner PID dumps the UDP table and walks the process tree, which is far too expensive
+    // to repeat for every datagram on the single packet thread.
+    private sealed record UdpOwnerCacheEntry(
+        bool Found,
+        uint ProcessId,
+        ResolvedProcessInfo? Process,
+        ulong PolicyGeneration,
+        bool HasRuleMatch,
+        long CachedTicks);
 
     // Packet-thread-only counters for policy evaluation cost (reported with WintunSlowPacketLoop).
     private long statEvalCount, statEvalTicks, statEvalMaxTicks;
+
+    // Rate-limiting state for relay I/O and socket errors so bursty peer resets never flood Event Log.
+    private readonly object relayErrorLock = new();
+    private long lastRelayIoErrorTick = long.MinValue / 2;
+    private int suppressedRelayIoErrors;
+    private long lastRelaySocketErrorTick = long.MinValue / 2;
+    private int suppressedRelaySocketErrors;
 
     private Channel<(UdpForwardPacket Packet, byte[] Payload)>? udpQueue;
     private Task? udpTask;
@@ -347,6 +365,13 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         var luid = AdapterLuid;
         if (luid == 0) return;
         IpHelperNative.BindSocketToPhysicalInterface(socket, destination, luid);
+    }
+
+    private bool TryBindUpstreamSocket(Socket socket, IPAddress destination, ref uint lastBoundIfIndex)
+    {
+        var luid = AdapterLuid;
+        if (luid == 0) return true;
+        return IpHelperNative.TryBindSocketToPhysicalInterface(socket, destination, luid, ref lastBoundIfIndex);
     }
 
     public void BindUpstreamSocketForProxy(Socket socket, ProxyDefinition proxy)
@@ -560,6 +585,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
     private void OnNetworkAddressChanged(object? sender, EventArgs e)
     {
         if (!IsRunning) return;
+        IpHelperNative.InvalidateRouteCache();
         report?.Invoke("NetworkAddressChanged:ReverifyingTunnelRoutes");
         EnsureTunnelRoutesIntact();
     }
@@ -567,6 +593,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
     private void OnNetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs e)
     {
         if (!IsRunning || !e.IsAvailable) return;
+        IpHelperNative.InvalidateRouteCache();
         report?.Invoke("NetworkAvailable:ReverifyingTunnelRoutes");
         EnsureTunnelRoutesIntact();
     }
@@ -574,6 +601,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
     private void OnPowerResumeDetected()
     {
         if (!IsRunning) return;
+        IpHelperNative.InvalidateRouteCache();
         report?.Invoke("PowerResume:ReverifyingTunnelRoutes");
         processResolver.ClearCache();
         var ad = adapter;
@@ -657,6 +685,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         long lastReceiveErrorReport = long.MinValue / 2;
         var receiveErrorsSuppressed = 0;
         var statWindowStart = Environment.TickCount64;
+        var statTableRefreshesStart = IpHelperNative.TableRefreshCount;
         long statPackets = 0, statTicks = 0, statMaxTicks = 0, statWaits = 0, statTimeouts = 0, statWaitTicks = 0;
 
         while (!ct.IsCancellationRequested)
@@ -740,12 +769,14 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                         var evalMaxMs = statEvalMaxTicks * 1000.0 / Stopwatch.Frequency;
                         var busyMs = statTicks * 1000.0 / Stopwatch.Frequency;
                         var waitMs = statWaitTicks * 1000.0 / Stopwatch.Frequency;
+                        var tableRefreshes = IpHelperNative.TableRefreshCount - statTableRefreshesStart;
                         report?.Invoke(
                             $"WintunSlowPacketLoop packets={statPackets} avgUs={avgUs:F0} maxMs={maxMs:F0} busyMs={busyMs:F0} " +
                             $"evals={statEvalCount} evalAvgUs={evalAvgUs:F0} evalMaxMs={evalMaxMs:F0} " +
-                            $"waits={statWaits} timeouts={statTimeouts} waitMs={waitMs:F0}");
+                            $"tableRefreshes={tableRefreshes} waits={statWaits} timeouts={statTimeouts} waitMs={waitMs:F0}");
                     }
                     statWindowStart = nowTicks;
+                    statTableRefreshesStart = IpHelperNative.TableRefreshCount;
                     statPackets = 0;
                     statTicks = 0;
                     statMaxTicks = 0;
@@ -790,6 +821,13 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         }
     }
 
+    // Outbound packets from AppRoute.Service itself can only enter the Wintun adapter if interface
+    // binding failed or no non-tunnel route exists; relaying them back as Direct would cause an
+    // infinite self-loop. Always block them immediately (local relay return packets are handled
+    // before policy evaluation in PacketNatEngine).
+    internal static PolicyDecision EvaluateSelfProcessDecision(ulong generation) =>
+        new(RouteAction.Block, null, null, generation, "SelfProcessLoopGuard");
+
     private (uint ProcessId, long CreationTime, PolicyDecision Decision) EvaluatePacketPolicyCore(
         bool isIpv6,
         ReadOnlySpan<byte> localAddr,
@@ -799,6 +837,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         TransportProtocol protocol)
     {
         var state = Volatile.Read(ref runtimeState);
+        var selfPid = (uint)Environment.ProcessId;
         uint pid;
         bool found;
         ResolvedProcessInfo? proc = null;
@@ -812,9 +851,36 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         {
             var key = (isIpv6, localPort);
             var now = DateTime.UtcNow.Ticks;
-            if (udpOwnerCache.TryGetValue(key, out var cached) && now - cached.CachedTicks < UdpOwnerCacheTtlTicks)
+            if (udpOwnerCache.TryGetValue(key, out var cached) &&
+                (now - cached.CachedTicks) < (cached.Found ? UdpOwnerCacheTtlTicks : UdpNegativeCacheTtlTicks))
             {
-                found = cached.Found;
+                if (!cached.Found || cached.ProcessId is 0 or 4)
+                    return (0, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "SystemOrUnknownPid"));
+                if (cached.ProcessId == selfPid)
+                    return (selfPid, 0, EvaluateSelfProcessDecision(state.Generation));
+                if (cached.Process is null)
+                    return (cached.ProcessId, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "ProcessExited"));
+
+                if (cached.PolicyGeneration == state.Generation)
+                {
+                    if (!cached.HasRuleMatch)
+                    {
+                        return (cached.ProcessId, cached.Process.Identity.CreationTimeTicks,
+                            new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "NoMatchingRule"));
+                    }
+                }
+                else
+                {
+                    var hasRuleMatch = state.Policy.HasAnyRuleForProcess(cached.Process.Identity, cached.Process.VerifiedAncestors);
+                    udpOwnerCache[key] = cached with { PolicyGeneration = state.Generation, HasRuleMatch = hasRuleMatch };
+                    if (!hasRuleMatch)
+                    {
+                        return (cached.ProcessId, cached.Process.Identity.CreationTimeTicks,
+                            new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "NoMatchingRule"));
+                    }
+                }
+
+                found = true;
                 pid = cached.ProcessId;
                 proc = cached.Process;
                 procResolved = true;
@@ -822,25 +888,39 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             else
             {
                 found = IpHelperNative.TryResolveUdpOwnerPid(isIpv6, localAddr, localPort, out pid);
-                if (found && pid is not (0 or 4) && pid != (uint)Environment.ProcessId)
+                var hasRuleMatch = false;
+                if (found && pid is not (0 or 4) && pid != selfPid)
+                {
                     proc = processResolver.Resolve(pid);
+                    if (proc is not null)
+                        hasRuleMatch = state.Policy.HasAnyRuleForProcess(proc.Identity, proc.VerifiedAncestors);
+                }
                 procResolved = true;
                 if (udpOwnerCache.Count >= MaxUdpOwnerCacheEntries)
-                    udpOwnerCache.Clear();
-                udpOwnerCache[key] = new UdpOwnerCacheEntry(found, pid, proc, now);
+                    PruneUdpOwnerCache(now);
+                udpOwnerCache[key] = new UdpOwnerCacheEntry(found, pid, proc, state.Generation, hasRuleMatch, now);
+
+                if (found && pid is not (0 or 4) && pid != selfPid && proc is not null && !hasRuleMatch)
+                {
+                    return (pid, proc.Identity.CreationTimeTicks,
+                        new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "NoMatchingRule"));
+                }
             }
         }
 
         if (!found || pid is 0 or 4)
             return (0, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "SystemOrUnknownPid"));
 
-        if (pid == (uint)Environment.ProcessId)
-            return (pid, 0, new PolicyDecision(RouteAction.Direct, null, null, state.Generation, "SelfProcess"));
+        if (pid == selfPid)
+            return (pid, 0, EvaluateSelfProcessDecision(state.Generation));
 
         if (!procResolved)
             proc = processResolver.Resolve(pid);
         if (proc is null)
             return (pid, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "ProcessExited"));
+
+        if (!state.Policy.HasAnyRuleForProcess(proc.Identity, proc.VerifiedAncestors))
+            return (pid, proc.Identity.CreationTimeTicks, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "NoMatchingRule"));
 
         var dstIp = new IPAddress(remoteAddr);
         var decision = state.Policy.Evaluate(new ConnectionRequest(
@@ -865,6 +945,18 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         }
 
         return (pid, proc.Identity.CreationTimeTicks, decision with { Generation = state.Generation });
+    }
+
+    private void PruneUdpOwnerCache(long nowTicks)
+    {
+        foreach (var kv in udpOwnerCache)
+        {
+            var ttl = kv.Value.Found ? UdpOwnerCacheTtlTicks : UdpNegativeCacheTtlTicks;
+            if ((nowTicks - kv.Value.CachedTicks) >= ttl)
+                udpOwnerCache.TryRemove(kv.Key, out _);
+        }
+        if (udpOwnerCache.Count >= MaxUdpOwnerCacheEntries)
+            udpOwnerCache.Clear();
     }
 
     private static readonly TimeSpan DirectConnectTimeout = TimeSpan.FromSeconds(10);
@@ -1099,8 +1191,13 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             try
             {
                 sock.Bind(new IPEndPoint(udp.IsIpv6 ? IPAddress.IPv6Any : IPAddress.Any, 0));
-                BindUpstreamSocket(sock, udp.DestinationAddress);
-                natSession = new UdpNatSession(udp.IsIpv6, udp.SourcePort, sock);
+                uint boundIfIndex = 0;
+                if (!TryBindUpstreamSocket(sock, udp.DestinationAddress, ref boundIfIndex))
+                {
+                    sock.Dispose();
+                    return;
+                }
+                natSession = new UdpNatSession(udp.IsIpv6, udp.SourcePort, sock, boundIfIndex);
                 if (!directUdpSessions.TryAdd(key, natSession))
                 {
                     natSession.Dispose();
@@ -1121,7 +1218,10 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         Volatile.Write(ref natSession.LastActivityTicks, DateTime.UtcNow.Ticks);
         try
         {
-            BindUpstreamSocket(natSession.Socket, udp.DestinationAddress);
+            var boundIfIndex = natSession.LastBoundIfIndex;
+            if (!TryBindUpstreamSocket(natSession.Socket, udp.DestinationAddress, ref boundIfIndex))
+                return;
+            natSession.LastBoundIfIndex = boundIfIndex;
             natSession.Socket.SendTo(payload, SocketFlags.None, new IPEndPoint(udp.DestinationAddress, udp.DestinationPort));
         }
         catch (SocketException) { }
@@ -1226,10 +1326,61 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                 try { await HandleAcceptedTcpAsync(client, isIpv6, ct); }
                 catch (ProxyConnectException ex) { report?.Invoke(ex.Reason.ToString()); }
                 catch (OperationCanceledException) { }
-                catch (IOException) { report?.Invoke("WintunRelayIoError"); }
-                catch (SocketException) { report?.Invoke("WintunRelaySocketError"); }
+                catch (IOException ex) when (IsBenignRelayDisconnect(ex)) { }
+                catch (SocketException ex) when (IsBenignRelayDisconnect(ex)) { }
+                catch (IOException) { ReportRateLimitedRelayError(isSocketError: false); }
+                catch (SocketException) { ReportRateLimitedRelayError(isSocketError: true); }
             }
         }
+    }
+
+    private static bool IsBenignRelayDisconnect(Exception ex)
+    {
+        var sockEx = ex as SocketException ?? ex.InnerException as SocketException;
+        if (sockEx is null) return false;
+        return sockEx.SocketErrorCode is
+            SocketError.ConnectionReset or
+            SocketError.ConnectionAborted or
+            SocketError.Shutdown or
+            SocketError.OperationAborted or
+            SocketError.NetworkUnreachable or
+            SocketError.HostUnreachable or
+            SocketError.TimedOut;
+    }
+
+    private void ReportRateLimitedRelayError(bool isSocketError)
+    {
+        var now = Environment.TickCount64;
+        string? message = null;
+        lock (relayErrorLock)
+        {
+            if (isSocketError)
+            {
+                suppressedRelaySocketErrors++;
+                if (now - lastRelaySocketErrorTick >= RelayErrorReportIntervalMs)
+                {
+                    message = suppressedRelaySocketErrors == 1
+                        ? "WintunRelaySocketError"
+                        : $"WintunRelaySocketError count={suppressedRelaySocketErrors}";
+                    lastRelaySocketErrorTick = now;
+                    suppressedRelaySocketErrors = 0;
+                }
+            }
+            else
+            {
+                suppressedRelayIoErrors++;
+                if (now - lastRelayIoErrorTick >= RelayErrorReportIntervalMs)
+                {
+                    message = suppressedRelayIoErrors == 1
+                        ? "WintunRelayIoError"
+                        : $"WintunRelayIoError count={suppressedRelayIoErrors}";
+                    lastRelayIoErrorTick = now;
+                    suppressedRelayIoErrors = 0;
+                }
+            }
+        }
+        if (message is not null)
+            report?.Invoke(message);
     }
 
     private async Task HandleAcceptedTcpAsync(Socket client, bool isIpv6, CancellationToken ct)
@@ -1395,6 +1546,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             natEngine?.CleanupExpiredFlows(TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(15));
 
             var now = DateTime.UtcNow.Ticks;
+            PruneUdpOwnerCache(now);
             foreach (var kv in directUdpSessions)
             {
                 if ((now - Volatile.Read(ref kv.Value.LastActivityTicks)) >= udpIdleTicks &&

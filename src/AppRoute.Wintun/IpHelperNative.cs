@@ -103,31 +103,96 @@ public static unsafe class IpHelperNative
         }
     }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(IPAddress Destination, ulong ExcludeLuid), (uint? IfIndex, long CachedTicks)> physicalInterfaceCache = new();
-    private static readonly long PhysicalInterfaceCacheTtlTicks = TimeSpan.FromSeconds(2).Ticks;
+    internal readonly struct RouteEntry(ulong interfaceLuid, uint interfaceIndex, byte prefixLength, uint metric, byte[] prefixBytes)
+    {
+        public ulong InterfaceLuid { get; } = interfaceLuid;
+        public uint InterfaceIndex { get; } = interfaceIndex;
+        public byte PrefixLength { get; } = prefixLength;
+        public uint Metric { get; } = metric;
+        public byte[] PrefixBytes { get; } = prefixBytes;
+    }
 
-    // Dumping the whole route table per socket/datagram is too slow for the packet path, so results are cached briefly.
+    private sealed class RouteTableSnapshot
+    {
+        public readonly object Gate = new();
+        public RouteEntry[]? Entries;
+        public long Ticks;
+    }
+
+    private static readonly RouteTableSnapshot RouteV4Snapshot = new();
+    private static readonly RouteTableSnapshot RouteV6Snapshot = new();
+    private static readonly long RouteTableCacheTtlTicks = TimeSpan.FromSeconds(2).Ticks;
+
+    public static void InvalidateRouteCache()
+    {
+        lock (RouteV4Snapshot.Gate) { RouteV4Snapshot.Entries = null; RouteV4Snapshot.Ticks = 0; }
+        lock (RouteV6Snapshot.Gate) { RouteV6Snapshot.Entries = null; RouteV6Snapshot.Ticks = 0; }
+    }
+
+    // Dumping the whole route table per socket/datagram is too slow for the packet path, so the parsed
+    // route table (~20-60 rows) is cached briefly and scanned in-memory with zero per-lookup allocations.
     public static uint? FindPhysicalInterfaceIndex(IPAddress destination, ulong excludeLuid)
     {
         if (destination.IsIPv4MappedToIPv6)
             destination = destination.MapToIPv4();
 
-        var key = (destination, excludeLuid);
-        var now = DateTime.UtcNow.Ticks;
-        if (physicalInterfaceCache.TryGetValue(key, out var cached) && now - cached.CachedTicks < PhysicalInterfaceCacheTtlTicks)
-            return cached.IfIndex;
+        var isIpv4 = destination.AddressFamily == AddressFamily.InterNetwork;
+        var entries = GetCachedRouteTable(isIpv4 ? RouteV4Snapshot : RouteV6Snapshot, isIpv4 ? AfInet : AfInet6);
+        if (entries is null || entries.Length == 0)
+            return null;
 
-        var result = FindPhysicalInterfaceIndexUncached(destination, excludeLuid);
-        if (physicalInterfaceCache.Count >= 4096)
-            physicalInterfaceCache.Clear();
-        physicalInterfaceCache[key] = (result, now);
-        return result;
+        Span<byte> destBytes = stackalloc byte[16];
+        if (!destination.TryWriteBytes(destBytes, out var written))
+            return null;
+
+        return MatchRouteTable(entries, destBytes.Slice(0, written), excludeLuid);
     }
 
-    private static uint? FindPhysicalInterfaceIndexUncached(IPAddress destination, ulong excludeLuid)
+    internal static uint? MatchRouteTable(ReadOnlySpan<RouteEntry> entries, ReadOnlySpan<byte> destBytes, ulong excludeLuid)
     {
+        var bestPrefixLen = -1;
+        var bestMetric = ulong.MaxValue;
+        uint? bestIfIndex = null;
 
-        var family = destination.AddressFamily == AddressFamily.InterNetwork ? AfInet : AfInet6;
+        for (var i = 0; i < entries.Length; i++)
+        {
+            ref readonly var row = ref entries[i];
+            if (row.InterfaceLuid == excludeLuid || row.InterfaceIndex == 0)
+                continue;
+            if (!PrefixBytesMatch(destBytes, row.PrefixBytes, row.PrefixLength))
+                continue;
+
+            if (row.PrefixLength > bestPrefixLen || (row.PrefixLength == bestPrefixLen && row.Metric < bestMetric))
+            {
+                bestPrefixLen = row.PrefixLength;
+                bestMetric = row.Metric;
+                bestIfIndex = row.InterfaceIndex;
+            }
+        }
+
+        return bestIfIndex;
+    }
+
+    private static RouteEntry[]? GetCachedRouteTable(RouteTableSnapshot snapshot, ushort family)
+    {
+        var now = DateTime.UtcNow.Ticks;
+        lock (snapshot.Gate)
+        {
+            if (snapshot.Entries is not null && now - snapshot.Ticks < RouteTableCacheTtlTicks)
+                return snapshot.Entries;
+        }
+
+        var loaded = LoadRouteTable(family);
+        lock (snapshot.Gate)
+        {
+            snapshot.Entries = loaded;
+            snapshot.Ticks = DateTime.UtcNow.Ticks;
+            return loaded;
+        }
+    }
+
+    private static RouteEntry[]? LoadRouteTable(ushort family)
+    {
         var err = GetIpForwardTable2(family, out var tablePtr);
         if (err != 0 || tablePtr == IntPtr.Zero)
             return null;
@@ -138,31 +203,24 @@ public static unsafe class IpHelperNative
             var rowSize = Marshal.SizeOf<MibIpForwardRow2>();
             // MIB_IPFORWARD_TABLE2 has 4-byte NumEntries + 4-byte padding before 8-byte aligned Table[0].
             var basePtr = IntPtr.Add(tablePtr, 8);
-            var destBytes = destination.GetAddressBytes();
-
-            var bestPrefixLen = -1;
-            var bestMetric = ulong.MaxValue;
-            uint? bestIfIndex = null;
+            var addrLen = family == AfInet ? 4 : 16;
+            var maxBits = addrLen * 8;
+            var list = new List<RouteEntry>((int)Math.Min(numEntries, 256));
 
             for (var i = 0; i < numEntries; i++)
             {
                 var row = Marshal.PtrToStructure<MibIpForwardRow2>(IntPtr.Add(basePtr, i * rowSize));
-                if (row.InterfaceLuid == excludeLuid || row.Loopback != 0 || row.InterfaceIndex == 0)
+                if (row.Loopback != 0 || row.InterfaceIndex == 0)
+                    continue;
+                if (row.DestinationPrefix.Prefix.Family != family || row.DestinationPrefix.PrefixLength > maxBits)
                     continue;
 
-                var prefixLen = row.DestinationPrefix.PrefixLength;
-                if (!PrefixMatches(destBytes, row.DestinationPrefix.Prefix, family, prefixLen))
-                    continue;
-
-                if (prefixLen > bestPrefixLen || (prefixLen == bestPrefixLen && row.Metric < bestMetric))
-                {
-                    bestPrefixLen = prefixLen;
-                    bestMetric = row.Metric;
-                    bestIfIndex = row.InterfaceIndex;
-                }
+                var prefixBytes = new byte[addrLen];
+                row.DestinationPrefix.Prefix.CopyAddressBytesTo(prefixBytes);
+                list.Add(new RouteEntry(row.InterfaceLuid, row.InterfaceIndex, row.DestinationPrefix.PrefixLength, row.Metric, prefixBytes));
             }
 
-            return bestIfIndex;
+            return list.ToArray();
         }
         finally
         {
@@ -170,18 +228,35 @@ public static unsafe class IpHelperNative
         }
     }
 
-    public static void BindSocketToPhysicalInterface(Socket socket, IPAddress destination, ulong tunnelLuid)
+    public static bool TryBindSocketToPhysicalInterface(Socket socket, IPAddress destination, ulong tunnelLuid)
+    {
+        uint unused = 0;
+        return TryBindSocketToPhysicalInterface(socket, destination, tunnelLuid, ref unused);
+    }
+
+    public static bool TryBindSocketToPhysicalInterface(Socket socket, IPAddress destination, ulong tunnelLuid, ref uint lastBoundIfIndex)
     {
         if (destination.IsIPv4MappedToIPv6)
             destination = destination.MapToIPv4();
         if (IPAddress.IsLoopback(destination))
-            return;
+            return true;
 
         var ifIndex = FindPhysicalInterfaceIndex(destination, tunnelLuid);
         if (ifIndex is null or 0)
-            return;
+            return false;
 
-        ApplyUnicastInterfaceOption(socket, destination.AddressFamily, ifIndex.Value);
+        if (lastBoundIfIndex != ifIndex.Value)
+        {
+            ApplyUnicastInterfaceOption(socket, destination.AddressFamily, ifIndex.Value);
+            lastBoundIfIndex = ifIndex.Value;
+        }
+        return true;
+    }
+
+    public static void BindSocketToPhysicalInterface(Socket socket, IPAddress destination, ulong tunnelLuid)
+    {
+        if (!TryBindSocketToPhysicalInterface(socket, destination, tunnelLuid))
+            throw new SocketException((int)SocketError.NetworkUnreachable);
     }
 
     public static void BindSocketForProxy(Socket socket, IPAddress destination, ProxyDefinition proxy, ulong tunnelLuid)
@@ -388,6 +463,11 @@ public static unsafe class IpHelperNative
             : TryLookupUdpV4(localAddr, localPortHostOrder, out pid);
     }
 
+    private const int TcpV4RowSize = 24;
+    private const int TcpV6RowSize = 56;
+    private const int UdpV4RowSize = 12;
+    private const int UdpV6RowSize = 28;
+
     private static bool TryLookupTcpV4(
         ReadOnlySpan<byte> localAddr,
         ushort localPortHostOrder,
@@ -395,17 +475,21 @@ public static unsafe class IpHelperNative
         ushort remotePortHostOrder,
         out uint pid)
     {
-        var cached = GetCachedSnapshot(Tcp4Snapshot);
-        if (cached is not null && MatchTcpV4(cached, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: true, out pid))
-            return true;
-        var fresh = RefreshSnapshot(Tcp4Snapshot,
-            (buf, ref size) => GetExtendedTcpTable(buf, ref size, false, AfInet, TcpTableOwnerPidAll, 0));
-        pid = 0;
-        return fresh is not null && MatchTcpV4(fresh, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: false, out pid);
+        lock (Tcp4Snapshot.Gate)
+        {
+            var cached = GetCachedSnapshotLocked(Tcp4Snapshot);
+            if (cached is not null && MatchTcpV4(cached, Tcp4Snapshot.ValidBytes, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: true, out pid))
+                return true;
+            var fresh = RefreshSnapshotLocked(Tcp4Snapshot, TcpV4RowSize,
+                (buf, ref size) => GetExtendedTcpTable(buf, ref size, false, AfInet, TcpTableOwnerPidAll, 0));
+            pid = 0;
+            return fresh is not null && MatchTcpV4(fresh, Tcp4Snapshot.ValidBytes, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: false, out pid);
+        }
     }
 
     private static bool MatchTcpV4(
         byte[] buffer,
+        int validLength,
         ReadOnlySpan<byte> localAddr,
         ushort localPortHostOrder,
         ReadOnlySpan<byte> remoteAddr,
@@ -414,7 +498,8 @@ public static unsafe class IpHelperNative
         out uint pid)
     {
         pid = 0;
-        if (buffer.Length < 4) return false;
+        var limit = Math.Min(buffer.Length, validLength);
+        if (limit < 4) return false;
 
         var count = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
         var wantLocalPort = PortHostToMib(localPortHostOrder);
@@ -423,11 +508,10 @@ public static unsafe class IpHelperNative
         var wantRemoteAddr = BinaryPrimitives.ReadUInt32LittleEndian(remoteAddr);
 
         uint? portFallbackPid = null;
-        const int rowSize = 24;
         for (var i = 0; i < count; i++)
         {
-            var off = 4 + i * rowSize;
-            if (off + rowSize > buffer.Length) break;
+            var off = 4 + i * TcpV4RowSize;
+            if (off + TcpV4RowSize > limit) break;
 
             var rowLocalPort = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 8, 4)) & 0xFFFF;
             if (rowLocalPort != wantLocalPort) continue;
@@ -463,17 +547,21 @@ public static unsafe class IpHelperNative
         ushort remotePortHostOrder,
         out uint pid)
     {
-        var cached = GetCachedSnapshot(Tcp6Snapshot);
-        if (cached is not null && MatchTcpV6(cached, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: true, out pid))
-            return true;
-        var fresh = RefreshSnapshot(Tcp6Snapshot,
-            (buf, ref size) => GetExtendedTcpTable(buf, ref size, false, AfInet6, TcpTableOwnerPidAll, 0));
-        pid = 0;
-        return fresh is not null && MatchTcpV6(fresh, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: false, out pid);
+        lock (Tcp6Snapshot.Gate)
+        {
+            var cached = GetCachedSnapshotLocked(Tcp6Snapshot);
+            if (cached is not null && MatchTcpV6(cached, Tcp6Snapshot.ValidBytes, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: true, out pid))
+                return true;
+            var fresh = RefreshSnapshotLocked(Tcp6Snapshot, TcpV6RowSize,
+                (buf, ref size) => GetExtendedTcpTable(buf, ref size, false, AfInet6, TcpTableOwnerPidAll, 0));
+            pid = 0;
+            return fresh is not null && MatchTcpV6(fresh, Tcp6Snapshot.ValidBytes, localAddr, localPortHostOrder, remoteAddr, remotePortHostOrder, exactOnly: false, out pid);
+        }
     }
 
     private static bool MatchTcpV6(
         byte[] buffer,
+        int validLength,
         ReadOnlySpan<byte> localAddr,
         ushort localPortHostOrder,
         ReadOnlySpan<byte> remoteAddr,
@@ -482,18 +570,18 @@ public static unsafe class IpHelperNative
         out uint pid)
     {
         pid = 0;
-        if (buffer.Length < 4) return false;
+        var limit = Math.Min(buffer.Length, validLength);
+        if (limit < 4) return false;
 
         var count = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
         var wantLocalPort = PortHostToMib(localPortHostOrder);
         var wantRemotePort = PortHostToMib(remotePortHostOrder);
 
         uint? portFallbackPid = null;
-        const int rowSize = 56;
         for (var i = 0; i < count; i++)
         {
-            var off = 4 + i * rowSize;
-            if (off + rowSize > buffer.Length) break;
+            var off = 4 + i * TcpV6RowSize;
+            if (off + TcpV6RowSize > limit) break;
 
             var rowLocalPort = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 20, 4)) & 0xFFFF;
             if (rowLocalPort != wantLocalPort) continue;
@@ -524,30 +612,33 @@ public static unsafe class IpHelperNative
 
     private static bool TryLookupUdpV4(ReadOnlySpan<byte> localAddr, ushort localPortHostOrder, out uint pid)
     {
-        var cached = GetCachedSnapshot(Udp4Snapshot);
-        if (cached is not null && MatchUdpV4(cached, localAddr, localPortHostOrder, out pid))
-            return true;
-        var fresh = RefreshSnapshot(Udp4Snapshot,
-            (buf, ref size) => GetExtendedUdpTable(buf, ref size, false, AfInet, UdpTableOwnerPid, 0));
-        pid = 0;
-        return fresh is not null && MatchUdpV4(fresh, localAddr, localPortHostOrder, out pid);
+        lock (Udp4Snapshot.Gate)
+        {
+            var cached = GetCachedSnapshotLocked(Udp4Snapshot);
+            if (cached is not null && MatchUdpV4(cached, Udp4Snapshot.ValidBytes, localAddr, localPortHostOrder, out pid))
+                return true;
+            var fresh = RefreshSnapshotLocked(Udp4Snapshot, UdpV4RowSize,
+                (buf, ref size) => GetExtendedUdpTable(buf, ref size, false, AfInet, UdpTableOwnerPid, 0));
+            pid = 0;
+            return fresh is not null && MatchUdpV4(fresh, Udp4Snapshot.ValidBytes, localAddr, localPortHostOrder, out pid);
+        }
     }
 
-    private static bool MatchUdpV4(byte[] buffer, ReadOnlySpan<byte> localAddr, ushort localPortHostOrder, out uint pid)
+    private static bool MatchUdpV4(byte[] buffer, int validLength, ReadOnlySpan<byte> localAddr, ushort localPortHostOrder, out uint pid)
     {
         pid = 0;
-        if (buffer.Length < 4) return false;
+        var limit = Math.Min(buffer.Length, validLength);
+        if (limit < 4) return false;
 
         var count = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
         var wantLocalPort = PortHostToMib(localPortHostOrder);
         var wantLocalAddr = BinaryPrimitives.ReadUInt32LittleEndian(localAddr);
 
         uint? wildcardPid = null;
-        const int rowSize = 12;
         for (var i = 0; i < count; i++)
         {
-            var off = 4 + i * rowSize;
-            if (off + rowSize > buffer.Length) break;
+            var off = 4 + i * UdpV4RowSize;
+            if (off + UdpV4RowSize > limit) break;
 
             var rowLocalPort = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 4, 4)) & 0xFFFF;
             if (rowLocalPort != wantLocalPort) continue;
@@ -573,29 +664,32 @@ public static unsafe class IpHelperNative
 
     private static bool TryLookupUdpV6(ReadOnlySpan<byte> localAddr, ushort localPortHostOrder, out uint pid)
     {
-        var cached = GetCachedSnapshot(Udp6Snapshot);
-        if (cached is not null && MatchUdpV6(cached, localAddr, localPortHostOrder, out pid))
-            return true;
-        var fresh = RefreshSnapshot(Udp6Snapshot,
-            (buf, ref size) => GetExtendedUdpTable(buf, ref size, false, AfInet6, UdpTableOwnerPid, 0));
-        pid = 0;
-        return fresh is not null && MatchUdpV6(fresh, localAddr, localPortHostOrder, out pid);
+        lock (Udp6Snapshot.Gate)
+        {
+            var cached = GetCachedSnapshotLocked(Udp6Snapshot);
+            if (cached is not null && MatchUdpV6(cached, Udp6Snapshot.ValidBytes, localAddr, localPortHostOrder, out pid))
+                return true;
+            var fresh = RefreshSnapshotLocked(Udp6Snapshot, UdpV6RowSize,
+                (buf, ref size) => GetExtendedUdpTable(buf, ref size, false, AfInet6, UdpTableOwnerPid, 0));
+            pid = 0;
+            return fresh is not null && MatchUdpV6(fresh, Udp6Snapshot.ValidBytes, localAddr, localPortHostOrder, out pid);
+        }
     }
 
-    private static bool MatchUdpV6(byte[] buffer, ReadOnlySpan<byte> localAddr, ushort localPortHostOrder, out uint pid)
+    private static bool MatchUdpV6(byte[] buffer, int validLength, ReadOnlySpan<byte> localAddr, ushort localPortHostOrder, out uint pid)
     {
         pid = 0;
-        if (buffer.Length < 4) return false;
+        var limit = Math.Min(buffer.Length, validLength);
+        if (limit < 4) return false;
 
         var count = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
         var wantLocalPort = PortHostToMib(localPortHostOrder);
 
         uint? wildcardPid = null;
-        const int rowSize = 28;
         for (var i = 0; i < count; i++)
         {
-            var off = 4 + i * rowSize;
-            if (off + rowSize > buffer.Length) break;
+            var off = 4 + i * UdpV6RowSize;
+            if (off + UdpV6RowSize > limit) break;
 
             var rowLocalPort = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 20, 4)) & 0xFFFF;
             if (rowLocalPort != wantLocalPort) continue;
@@ -621,15 +715,15 @@ public static unsafe class IpHelperNative
 
     private delegate uint TableQueryFunc(byte[]? buffer, ref uint size);
 
-    // Owner tables are dumped by one syscall that walks every socket in the system, which costs milliseconds
-    // on a busy host. A recent snapshot is tried first (TCP only for an exact 4-tuple match) and the table is
-    // dumped again only on a miss, so bursts of new connections share one dump.
+    // Owner tables are dumped by one syscall that walks every socket in the system. A recent snapshot is
+    // tried first (TCP only for an exact 4-tuple match) and the table is dumped again only on a miss, reusing
+    // a single pre-allocated buffer under the snapshot lock so refreshes never churn the LOH or grow unboundedly.
     private sealed class TableSnapshot
     {
         public readonly object Gate = new();
         public byte[]? Buffer;
+        public int ValidBytes;
         public long Ticks;
-        public uint SizeHint;
     }
 
     private static readonly TableSnapshot Tcp4Snapshot = new();
@@ -637,54 +731,93 @@ public static unsafe class IpHelperNative
     private static readonly TableSnapshot Udp4Snapshot = new();
     private static readonly TableSnapshot Udp6Snapshot = new();
     private static readonly long TableSnapshotMaxAgeTicks = TimeSpan.FromSeconds(1).Ticks;
+    private const int MinTableBufferBytes = 16 * 1024;
+    private const int TableBufferSlackBytes = 4096;
+    private const int ShrinkThresholdBytes = 64 * 1024;
+    private const int MaxTableBufferBytes = 64 * 1024 * 1024;
+    private static long tableRefreshCount;
 
-    private static byte[]? GetCachedSnapshot(TableSnapshot snapshot)
+    internal static long TableRefreshCount => Interlocked.Read(ref tableRefreshCount);
+
+    internal static int ComputeNextBufferSize(int currentCapacity, uint requiredBytes, int actualUsedBytes, bool insufficientBuffer)
     {
-        lock (snapshot.Gate)
+        if (insufficientBuffer || currentCapacity <= 0)
         {
-            return snapshot.Buffer is not null && DateTime.UtcNow.Ticks - snapshot.Ticks < TableSnapshotMaxAgeTicks
-                ? snapshot.Buffer
-                : null;
+            var desired = Math.Max((long)requiredBytes + TableBufferSlackBytes, MinTableBufferBytes);
+            return (int)Math.Min(desired, MaxTableBufferBytes);
         }
+
+        if (currentCapacity > ShrinkThresholdBytes && actualUsedBytes > 0 && actualUsedBytes * 4 < currentCapacity)
+        {
+            var shrunk = Math.Max((long)actualUsedBytes + TableBufferSlackBytes, MinTableBufferBytes);
+            return (int)Math.Min(shrunk, MaxTableBufferBytes);
+        }
+
+        return currentCapacity;
     }
 
-    private static byte[]? RefreshSnapshot(TableSnapshot snapshot, TableQueryFunc query)
-    {
-        lock (snapshot.Gate)
-        {
-            var buffer = QueryExtendedTable(query, ref snapshot.SizeHint);
-            snapshot.Buffer = buffer;
-            snapshot.Ticks = DateTime.UtcNow.Ticks;
-            return buffer;
-        }
-    }
+    private static byte[]? GetCachedSnapshotLocked(TableSnapshot snapshot) =>
+        snapshot.Buffer is not null && snapshot.ValidBytes >= 4 && DateTime.UtcNow.Ticks - snapshot.Ticks < TableSnapshotMaxAgeTicks
+            ? snapshot.Buffer
+            : null;
 
-    private static byte[]? QueryExtendedTable(TableQueryFunc query, ref uint sizeHint)
+    private static byte[]? RefreshSnapshotLocked(TableSnapshot snapshot, int rowSize, TableQueryFunc query)
     {
-        uint size = sizeHint;
-        uint err;
-        if (size == 0)
+        var buffer = snapshot.Buffer;
+        uint needed = 0;
+
+        if (buffer is null)
         {
-            err = query(null, ref size);
-            if (err != ErrorInsufficientBuffer && err != 0)
+            var probeErr = query(null, ref needed);
+            if (probeErr != ErrorInsufficientBuffer && probeErr != 0)
                 return null;
-            if (size == 0) return null;
+            if (needed == 0)
+                return null;
+            buffer = new byte[ComputeNextBufferSize(0, needed, 0, insufficientBuffer: true)];
+            snapshot.Buffer = buffer;
         }
 
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            var buffer = new byte[size + 4096];
             var capacity = (uint)buffer.Length;
-            err = query(buffer, ref capacity);
+            var err = query(buffer, ref capacity);
             if (err == 0)
             {
-                sizeHint = (uint)buffer.Length;
+                Interlocked.Increment(ref tableRefreshCount);
+                var count = buffer.Length >= 4 ? BinaryPrimitives.ReadUInt32LittleEndian(buffer) : 0u;
+                var usedLong = 4L + (long)count * rowSize;
+                var actualUsed = (int)Math.Min(usedLong, buffer.Length);
+
+                var nextSize = ComputeNextBufferSize(buffer.Length, 0, actualUsed, insufficientBuffer: false);
+                if (nextSize < buffer.Length)
+                {
+                    var shrunk = new byte[nextSize];
+                    Buffer.BlockCopy(buffer, 0, shrunk, 0, actualUsed);
+                    buffer = shrunk;
+                    snapshot.Buffer = buffer;
+                }
+
+                snapshot.ValidBytes = actualUsed;
+                snapshot.Ticks = DateTime.UtcNow.Ticks;
                 return buffer;
             }
             if (err != ErrorInsufficientBuffer)
+            {
+                snapshot.ValidBytes = 0;
                 return null;
-            size = capacity;
+            }
+
+            var grownSize = ComputeNextBufferSize(buffer.Length, Math.Max(capacity, (uint)buffer.Length), 0, insufficientBuffer: true);
+            if (grownSize <= buffer.Length)
+            {
+                snapshot.ValidBytes = 0;
+                return null;
+            }
+            buffer = new byte[grownSize];
+            snapshot.Buffer = buffer;
         }
+
+        snapshot.ValidBytes = 0;
         return null;
     }
 
@@ -698,15 +831,11 @@ public static unsafe class IpHelperNative
         return true;
     }
 
-    private static bool PrefixMatches(byte[] dest, SockAddrInet prefixSock, ushort family, byte prefixLen)
+    private static bool PrefixBytesMatch(ReadOnlySpan<byte> dest, ReadOnlySpan<byte> prefixBytes, byte prefixLen)
     {
-        if (prefixSock.Family != family) return false;
-        var maxBits = family == AfInet ? 32 : 128;
-        if (prefixLen > maxBits) return false;
+        if (dest.Length != prefixBytes.Length) return false;
         if (prefixLen == 0) return true;
-
-        Span<byte> prefixBytes = stackalloc byte[family == AfInet ? 4 : 16];
-        prefixSock.CopyAddressBytesTo(prefixBytes);
+        if (prefixLen > dest.Length * 8) return false;
 
         var fullBytes = prefixLen / 8;
         for (var i = 0; i < fullBytes; i++)

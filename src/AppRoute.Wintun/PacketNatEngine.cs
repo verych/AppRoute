@@ -271,7 +271,8 @@ public sealed class PacketNatEngine
                 if (decision.Action == RouteAction.Block)
                 {
                     Interlocked.Increment(ref abortedFlows);
-                    Interlocked.Increment(ref matchedRuleFlows);
+                    if (decision.RuleId is not null)
+                        Interlocked.Increment(ref matchedRuleFlows);
                     rstLength = BuildIpv4TcpRst(packet.Slice(0, totalLen), ihl, rstBuffer);
                     return rstLength > 0 ? PacketAction.InjectRst : PacketAction.Drop;
                 }
@@ -420,7 +421,8 @@ public sealed class PacketNatEngine
                 if (decision.Action == RouteAction.Block)
                 {
                     Interlocked.Increment(ref abortedFlows);
-                    Interlocked.Increment(ref matchedRuleFlows);
+                    if (decision.RuleId is not null)
+                        Interlocked.Increment(ref matchedRuleFlows);
                     rstLength = BuildIpv6TcpRst(packet.Slice(0, totalLen), rstBuffer);
                     return rstLength > 0 ? PacketAction.InjectRst : PacketAction.Drop;
                 }
