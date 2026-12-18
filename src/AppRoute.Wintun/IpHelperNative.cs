@@ -463,6 +463,72 @@ public static unsafe class IpHelperNative
             : TryLookupUdpV4(localAddr, localPortHostOrder, out pid);
     }
 
+    public static HashSet<uint> ResolveListeningTcpPids(IReadOnlyCollection<ushort> localPorts)
+    {
+        var pids = new HashSet<uint>();
+        if (localPorts.Count == 0) return pids;
+
+        var wantedMibPorts = new HashSet<uint>();
+        foreach (var port in localPorts)
+            wantedMibPorts.Add(PortHostToMib(port));
+
+        lock (Tcp4Snapshot.Gate)
+        {
+            var buf = GetCachedSnapshotLocked(Tcp4Snapshot) ??
+                      RefreshSnapshotLocked(Tcp4Snapshot, TcpV4RowSize,
+                          (b, ref size) => GetExtendedTcpTable(b, ref size, false, AfInet, TcpTableOwnerPidAll, 0));
+            if (buf is not null)
+                CollectListeningPidsV4(buf, Tcp4Snapshot.ValidBytes, wantedMibPorts, pids);
+        }
+
+        lock (Tcp6Snapshot.Gate)
+        {
+            var buf = GetCachedSnapshotLocked(Tcp6Snapshot) ??
+                      RefreshSnapshotLocked(Tcp6Snapshot, TcpV6RowSize,
+                          (b, ref size) => GetExtendedTcpTable(b, ref size, false, AfInet6, TcpTableOwnerPidAll, 0));
+            if (buf is not null)
+                CollectListeningPidsV6(buf, Tcp6Snapshot.ValidBytes, wantedMibPorts, pids);
+        }
+
+        return pids;
+    }
+
+    private static void CollectListeningPidsV4(byte[] buffer, int validLength, HashSet<uint> wantedMibPorts, HashSet<uint> pids)
+    {
+        var limit = Math.Min(buffer.Length, validLength);
+        if (limit < 4) return;
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
+        for (var i = 0; i < count; i++)
+        {
+            var off = 4 + i * TcpV4RowSize;
+            if (off + TcpV4RowSize > limit) break;
+            var rowState = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off, 4));
+            if (rowState != 2) continue; // MIB_TCP_STATE_LISTEN
+            var rowLocalPort = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 8, 4)) & 0xFFFF;
+            if (!wantedMibPorts.Contains(rowLocalPort)) continue;
+            var rowPid = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 20, 4));
+            if (rowPid is not (0 or 4)) pids.Add(rowPid);
+        }
+    }
+
+    private static void CollectListeningPidsV6(byte[] buffer, int validLength, HashSet<uint> wantedMibPorts, HashSet<uint> pids)
+    {
+        var limit = Math.Min(buffer.Length, validLength);
+        if (limit < 4) return;
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
+        for (var i = 0; i < count; i++)
+        {
+            var off = 4 + i * TcpV6RowSize;
+            if (off + TcpV6RowSize > limit) break;
+            var rowState = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 48, 4));
+            if (rowState != 2) continue; // MIB_TCP_STATE_LISTEN
+            var rowLocalPort = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 20, 4)) & 0xFFFF;
+            if (!wantedMibPorts.Contains(rowLocalPort)) continue;
+            var rowPid = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(off + 52, 4));
+            if (rowPid is not (0 or 4)) pids.Add(rowPid);
+        }
+    }
+
     private const int TcpV4RowSize = 24;
     private const int TcpV6RowSize = 56;
     private const int UdpV4RowSize = 12;

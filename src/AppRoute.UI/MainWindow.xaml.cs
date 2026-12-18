@@ -171,6 +171,30 @@ public partial class MainWindow : Window
             await viewModel.SetRuleActionAsync(rule, RouteAction.Block);
     }
 
+    private async void GlobalModeProxy_Click(object sender, RoutedEventArgs e) =>
+        await viewModel.SetRuleActionAsync(viewModel.GlobalRoute, RouteAction.Proxy);
+
+    private async void GlobalModeDirect_Click(object sender, RoutedEventArgs e) =>
+        await viewModel.SetRuleActionAsync(viewModel.GlobalRoute, RouteAction.Direct);
+
+    private async void GlobalModeBlock_Click(object sender, RoutedEventArgs e) =>
+        await viewModel.SetRuleActionAsync(viewModel.GlobalRoute, RouteAction.Block);
+
+    private void EditGlobalFallbacks_Click(object sender, RoutedEventArgs e)
+    {
+        var rule = viewModel.GlobalRoute;
+        if (!rule.IsProxyMode) return;
+        var primary = rule.ProxyId.HasValue
+            ? viewModel.Proxies.FirstOrDefault(p => p.Id == rule.ProxyId.Value)
+            : null;
+        var editor = new FallbackProxiesWindow(rule.DisplayTitle, primary, viewModel.Proxies, rule.GetFallbackProxyIds())
+        {
+            Owner = this
+        };
+        if (editor.ShowDialog() == true)
+            viewModel.UpdateRuleFallbacks(rule, editor.SelectedFallbackIds);
+    }
+
     private async void AddDiscoveredProxy_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: DiscoveredProxyItem item })

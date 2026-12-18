@@ -64,10 +64,17 @@ public sealed record RuleDefinition(
     IReadOnlyList<string>? DestinationDomains = null,
     bool AllowUdp = false);
 
+public sealed record GlobalRouteDefinition(
+    RouteAction Action = RouteAction.Direct,
+    Guid? ProxyId = null,
+    IReadOnlyList<Guid>? FallbackProxyIds = null,
+    bool AllowUdp = true);
+
 public sealed record PolicyDefinition(
     ulong Generation,
     IReadOnlyList<RuleDefinition> Rules,
-    IReadOnlyList<ProxyDefinition> Proxies);
+    IReadOnlyList<ProxyDefinition> Proxies,
+    GlobalRouteDefinition? DefaultRoute = null);
 
 public sealed record ProcessIdentity(uint ProcessId, long CreationTimeTicks, string ExecutablePath, string? UserSid);
 

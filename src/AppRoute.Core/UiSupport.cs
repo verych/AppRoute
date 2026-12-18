@@ -139,7 +139,11 @@ public static class RulePreviewHelper
         var routeText = proxy is null
             ? $"{decision.Action} (reason={decision.Reason})"
             : $"{decision.Action} via '{proxy.Name}' ({proxy.Protocol} {proxy.Host}:{proxy.Port}, reason={decision.Reason})";
-        var ruleInfo = matchedRule is null ? "none (SystemDefault)" : $"Priority {matchedRule.Priority} ({matchedRule.Id})";
+        var ruleInfo = matchedRule is not null
+            ? $"Priority {matchedRule.Priority} ({matchedRule.Id})"
+            : decision.RuleId == CompiledPolicy.GlobalDefaultRuleId
+                ? "All Applications (Global Default)"
+                : "none (SystemDefault)";
         return new RulePreviewResult(
             true,
             $"Match for {Path.GetFileName(normalizedExe)} -> {destIp}:{destPort}: {routeText}; rule={ruleInfo}.",

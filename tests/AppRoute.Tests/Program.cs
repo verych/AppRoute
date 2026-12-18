@@ -64,7 +64,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Wintun self-process loop guard blocks looped SYN with RST without tracking flow", WintunSelfProcessLoopGuardAsync),
     ("CompiledPolicy O(1) process fast path preserves inheritance and path normalization", CompiledPolicyFastPathAndNormalizationAsync),
     ("Domain preset catalog loads bundled presets, toggles cleanly, and compiles all domains in one rule", DomainPresetCatalogBundledAndToggleAsync),
-    ("Domain preset updater fetches with URL fallback, caches atomically, and recovers from corrupt cache", DomainPresetRemoteUpdateAndCacheAsync)
+    ("Domain preset updater fetches with URL fallback, caches atomically, and recovers from corrupt cache", DomainPresetRemoteUpdateAndCacheAsync),
+    ("Global All Applications route (Proxy/Block/Direct) with per-app overrides, SQLite persistence, and listener PID bypass", GlobalDefaultRoutePrecedenceAndPersistenceAsync)
 };
 var failures = 0;
 foreach (var test in tests)
@@ -1860,6 +1861,118 @@ static async Task DomainPresetRemoteUpdateAndCacheAsync()
         listener.Stop();
         try { await serverTask.WaitAsync(TimeSpan.FromSeconds(2)); } catch { }
         if (File.Exists(tmpCache)) File.Delete(tmpCache);
+    }
+}
+
+static async Task GlobalDefaultRoutePrecedenceAndPersistenceAsync()
+{
+    var proxyA = Guid.NewGuid();
+    var proxyB = Guid.NewGuid();
+    var proxies = new[]
+    {
+        new ProxyDefinition(proxyA, "FR1", ProxyProtocol.Socks5, "127.0.0.1", 7001, false, EnableUdpAssociate: true),
+        new ProxyDefinition(proxyB, "PL1", ProxyProtocol.Socks5, "127.0.0.1", 7002, false, EnableUdpAssociate: true)
+    };
+    var chrome = new ProcessIdentity(100, 1000, @"C:\Program Files\Google\Chrome\Application\chrome.exe", null);
+    var telegram = new ProcessIdentity(101, 1001, @"C:\Users\Test\AppData\Roaming\Telegram Desktop\Telegram.exe", null);
+    var otherApp = new ProcessIdentity(102, 1002, @"C:\Windows\System32\curl.exe", null);
+
+    // 1. Global TUN (All = Proxy FR1 with fallback PL1, AllowUdp = true) + Chrome = Direct override
+    var globalProxyPolicyDef = new PolicyDefinition(
+        1,
+        [new RuleDefinition(Guid.NewGuid(), 10, chrome.ExecutablePath, true, RouteAction.Direct)],
+        proxies,
+        new GlobalRouteDefinition(RouteAction.Proxy, proxyA, [proxyB], AllowUdp: true));
+    var globalProxyPolicy = PolicyCompiler.Compile(globalProxyPolicyDef);
+
+    Check(globalProxyPolicy.HasNonDirectDefaultRoute && globalProxyPolicy.DefaultRouteAction == RouteAction.Proxy, "Expected global Proxy mode.");
+    Check(globalProxyPolicy.ContainsProxyRule(CompiledPolicy.GlobalDefaultRuleId, proxyA), "Global rule must recognize primary proxy.");
+    Check(globalProxyPolicy.ContainsProxyRule(CompiledPolicy.GlobalDefaultRuleId, proxyB), "Global rule must recognize fallback proxy.");
+
+    var dOtherTcp = globalProxyPolicy.Evaluate(new ConnectionRequest(otherApp, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp));
+    Check(dOtherTcp.Action == RouteAction.Proxy && dOtherTcp.ProxyId == proxyA && dOtherTcp.RuleId == CompiledPolicy.GlobalDefaultRuleId &&
+          dOtherTcp.FallbackProxyIds is { Count: 1 } && dOtherTcp.FallbackProxyIds[0] == proxyB,
+        $"Unmatched app TCP should use global proxy + fallback, got {dOtherTcp}.");
+
+    var dOtherUdp = globalProxyPolicy.Evaluate(new ConnectionRequest(otherApp, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Udp));
+    Check(dOtherUdp.Action == RouteAction.Proxy && dOtherUdp.ProxyId == proxyA && dOtherUdp.Reason == "GlobalDefaultUdpProxy",
+        $"Unmatched app UDP should use global SOCKS5 UDP, got {dOtherUdp}.");
+
+    var dChrome = globalProxyPolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp));
+    Check(dChrome.Action == RouteAction.Direct && dChrome.Reason == "ExplicitRule",
+        $"Chrome Direct rule must override global Proxy, got {dChrome}.");
+
+    var preview = RulePreviewHelper.Explain(globalProxyPolicyDef, otherApp.ExecutablePath, "1.1.1.1", "443");
+    Check(preview.IsValid && preview.Summary.Contains("All Applications (Global Default)", StringComparison.Ordinal),
+        $"Route preview should mention global default rule, got: {preview.Summary}");
+
+    // 2. Global Kill Switch (All = Block) + Telegram = Proxy override
+    var globalBlockPolicy = PolicyCompiler.Compile(new PolicyDefinition(
+        2,
+        [new RuleDefinition(Guid.NewGuid(), 10, telegram.ExecutablePath, true, RouteAction.Proxy, proxyA, AllowUdp: true)],
+        proxies,
+        new GlobalRouteDefinition(RouteAction.Block)));
+
+    var dBlocked = globalBlockPolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp));
+    Check(dBlocked.Action == RouteAction.Block && dBlocked.RuleId == CompiledPolicy.GlobalDefaultRuleId && dBlocked.Reason == "GlobalDefaultBlock",
+        $"Unmatched app must be blocked under global Block, got {dBlocked}.");
+
+    var dTg = globalBlockPolicy.Evaluate(new ConnectionRequest(telegram, [], IPAddress.Parse("149.154.167.50"), 443, TransportProtocol.Tcp));
+    Check(dTg.Action == RouteAction.Proxy && dTg.ProxyId == proxyA,
+        $"Telegram Proxy rule must override global Block, got {dTg}.");
+
+    // 3. Global Proxy + Chrome Direct ONLY for *.ru (SNI override)
+    var sniOverridePolicy = PolicyCompiler.Compile(new PolicyDefinition(
+        3,
+        [new RuleDefinition(Guid.NewGuid(), 10, chrome.ExecutablePath, true, RouteAction.Direct, DestinationDomains: ["*.ru", "gosuslugi.ru"])],
+        proxies,
+        new GlobalRouteDefinition(RouteAction.Proxy, proxyA, AllowUdp: false)));
+
+    var dRu = sniOverridePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp, "gosuslugi.ru"));
+    Check(dRu.Action == RouteAction.Direct, $"Chrome *.ru domain should go Direct, got {dRu}.");
+    var dYt = sniOverridePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp, "youtube.com"));
+    Check(dYt.Action == RouteAction.Proxy && dYt.ProxyId == proxyA, $"Chrome non-matching domain should fall back to global Proxy, got {dYt}.");
+    var dUdpOff = sniOverridePolicy.Evaluate(new ConnectionRequest(otherApp, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Udp));
+    Check(dUdpOff.Action == RouteAction.Block && dUdpOff.Reason == "GlobalDefaultUnsupportedTransport",
+        $"Global Proxy with AllowUdp=false must fail-closed on UDP, got {dUdpOff}.");
+
+    // 4. SQLite PolicyStore persists and restores DefaultRoute cleanly
+    var tmpDb = Path.Combine(Path.GetTempPath(), $"approute-global-{Guid.NewGuid():N}.db");
+    try
+    {
+        var store = new PolicyStore(tmpDb);
+        await store.InitializeAsync();
+        await store.SavePendingAsync(globalProxyPolicyDef);
+        await store.MarkAppliedAsync(globalProxyPolicyDef.Generation);
+
+        var reopened = new PolicyStore(tmpDb);
+        await reopened.InitializeAsync();
+        var restored = await reopened.LoadAppliedAsync();
+        Check(restored?.DefaultRoute is { Action: RouteAction.Proxy } def &&
+              def.ProxyId == proxyA &&
+              def.AllowUdp &&
+              def.FallbackProxyIds is { Count: 1 } &&
+              def.FallbackProxyIds[0] == proxyB,
+            "PolicyStore failed to round-trip DefaultRoute.");
+    }
+    finally
+    {
+        if (File.Exists(tmpDb)) File.Delete(tmpDb);
+    }
+
+    // 5. IpHelperNative.ResolveListeningTcpPids discovers our own local loopback listener PID for auto-bypass
+    var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    try
+    {
+        var listenPort = (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
+        var pids = IpHelperNative.ResolveListeningTcpPids([listenPort]);
+        Check(pids.Contains((uint)Environment.ProcessId),
+            $"ResolveListeningTcpPids failed to detect local listener PID {Environment.ProcessId} on port {listenPort}.");
+    }
+    finally
+    {
+        listener.Stop();
     }
 }
 

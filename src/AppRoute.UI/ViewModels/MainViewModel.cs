@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Principal;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
@@ -82,6 +83,7 @@ public sealed class EditableRuleItem : ObservableObject
     private string fallbackTooltip = "No backup proxies configured. Click edit to select failover proxies.";
     private ImageSource? icon;
     private bool isBuiltInTestBench;
+    private bool isGlobalDefault;
 
     public Guid Id { get; init; } = Guid.NewGuid();
     public string? UserSid { get; set; }
@@ -97,7 +99,16 @@ public sealed class EditableRuleItem : ObservableObject
         }
     }
 
-    public bool IsUserRule => !IsBuiltInTestBench;
+    public bool IsGlobalDefault
+    {
+        get => isGlobalDefault;
+        init
+        {
+            isGlobalDefault = value;
+        }
+    }
+
+    public bool IsUserRule => !IsBuiltInTestBench && !IsGlobalDefault;
 
     public int Priority
     {
@@ -128,7 +139,25 @@ public sealed class EditableRuleItem : ObservableObject
     public string FileName =>
         string.IsNullOrWhiteSpace(executablePath) ? "" : Path.GetFileName(executablePath.Trim());
 
-    public string DisplayTitle => IsBuiltInTestBench ? "AppRoute Test Bench" : FileName;
+    public string DisplayTitle => IsGlobalDefault
+        ? "All Applications (System-Wide)"
+        : IsBuiltInTestBench
+            ? "AppRoute Test Bench"
+            : FileName;
+
+    public string GlobalModeBadgeText => Action switch
+    {
+        RouteAction.Proxy => "GLOBAL TUN",
+        RouteAction.Block => "KILL SWITCH",
+        _ => "DIRECT"
+    };
+
+    public string GlobalModeSubtitle => Action switch
+    {
+        RouteAction.Proxy => "All system traffic routes through the selected proxy (local proxy engines auto-bypassed). Rules below override this.",
+        RouteAction.Block => "All system traffic is blocked except explicit rules below (local proxy engines auto-allowed).",
+        _ => "Default: apps use your normal internet directly. Switch to Proxy for system-wide TUN mode, or Block for full Kill Switch."
+    };
 
     public ImageSource? Icon
     {
@@ -152,6 +181,8 @@ public sealed class EditableRuleItem : ObservableObject
                 OnPropertyChanged(nameof(IsProxyMode));
                 OnPropertyChanged(nameof(IsDirectMode));
                 OnPropertyChanged(nameof(IsBlockMode));
+                OnPropertyChanged(nameof(GlobalModeBadgeText));
+                OnPropertyChanged(nameof(GlobalModeSubtitle));
                 OnPropertyChanged(nameof(FallbackSummary));
                 OnPropertyChanged(nameof(HasFallbacks));
             }
@@ -765,9 +796,25 @@ public sealed class MainViewModel : ObservableObject
     private Process? activeTestBenchProcess;
     private bool suppressDirtyTracking;
     private bool testBenchRuleEdited;
+    private bool isServiceTransitioning;
+    private string serviceTransitionText = "";
+    private const string WindowsServiceName = "AppRouteLabService";
+
+    public EditableRuleItem GlobalRoute { get; }
 
     public MainViewModel()
     {
+        GlobalRoute = new EditableRuleItem
+        {
+            Id = CompiledPolicy.GlobalDefaultRuleId,
+            IsGlobalDefault = true,
+            Priority = -1,
+            Action = RouteAction.Direct,
+            AllowUdp = true,
+            IncludeChildren = true
+        };
+        HookRule(GlobalRoute);
+
         editingProxy = CreateBlankProxyDraft();
         HookEditingProxy(editingProxy);
 
@@ -786,6 +833,7 @@ public sealed class MainViewModel : ObservableObject
             testBenchIcon = AppIconCache.GetIcon(testBenchExePath);
 
         RefreshCommand = new AsyncRelayCommand(_ => RefreshAsync(includePolicySync: true, forceActivityRefresh: true));
+        ToggleServiceCommand = new AsyncRelayCommand(_ => ToggleServiceAsync(), _ => !IsServiceTransitioning);
         AddRuleCommand = new RelayCommand(_ => AddRule());
         AddSelectedProcessCommand = new RelayCommand(_ => AddSelectedProcess(), _ => SelectedRunningProcess is not null);
         MoveRuleUpCommand = new RelayCommand(_ => MoveRule(-1), _ => CanMoveSelectedRule(-1));
@@ -838,6 +886,7 @@ public sealed class MainViewModel : ObservableObject
     public ProxyProtocol[] AvailableProtocols { get; } = [ProxyProtocol.Socks5, ProxyProtocol.HttpConnect, ProxyProtocol.HttpsConnect];
 
     public AsyncRelayCommand RefreshCommand { get; }
+    public AsyncRelayCommand ToggleServiceCommand { get; }
     public RelayCommand AddRuleCommand { get; }
     public RelayCommand AddSelectedProcessCommand { get; }
     public RelayCommand MoveRuleUpCommand { get; }
@@ -916,8 +965,34 @@ public sealed class MainViewModel : ObservableObject
     public bool IsConnected
     {
         get => isConnected;
-        private set => SetProperty(ref isConnected, value);
+        private set
+        {
+            if (SetProperty(ref isConnected, value))
+            {
+                OnPropertyChanged(nameof(IsServiceRunning));
+                OnPropertyChanged(nameof(ToggleServiceButtonText));
+            }
+        }
     }
+
+    public bool IsServiceRunning => IsConnected;
+
+    public bool IsServiceTransitioning
+    {
+        get => isServiceTransitioning;
+        private set
+        {
+            if (SetProperty(ref isServiceTransitioning, value))
+            {
+                OnPropertyChanged(nameof(ToggleServiceButtonText));
+                ToggleServiceCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public string ToggleServiceButtonText => IsServiceTransitioning
+        ? serviceTransitionText
+        : (IsServiceRunning ? "Stop Service" : "Start Service");
 
     public ProtectionBadgeKind BadgeKind
     {
@@ -1397,6 +1472,173 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public async Task ToggleServiceAsync()
+    {
+        if (IsServiceTransitioning) return;
+
+        var stateBefore = await Task.Run(() => QueryWindowsServiceState(WindowsServiceName));
+        if (stateBefore == WindowsServiceState.NotInstalled)
+        {
+            ActivityNotice = $"Windows service '{WindowsServiceName}' is not installed on this PC.";
+            return;
+        }
+
+        var shouldStop = stateBefore is WindowsServiceState.Running or WindowsServiceState.StartPending or WindowsServiceState.Paused
+                         || (stateBefore == WindowsServiceState.Unknown && IsConnected);
+
+        serviceTransitionText = shouldStop ? "Stopping..." : "Starting...";
+        IsServiceTransitioning = true;
+        ActivityNotice = shouldStop
+            ? "Stopping AppRoute background service..."
+            : "Starting AppRoute background service...";
+
+        try
+        {
+            var verb = shouldStop ? "stop" : "start";
+            var controlResult = await Task.Run(() => RunServiceControl(WindowsServiceName, verb));
+            if (controlResult.CanceledByUac)
+            {
+                ActivityNotice = "Service action canceled by UAC prompt.";
+                return;
+            }
+            if (!controlResult.Succeeded)
+            {
+                ActivityNotice = $"Failed to {verb} service: {controlResult.ErrorMessage}";
+                return;
+            }
+
+            var targetState = shouldStop ? WindowsServiceState.Stopped : WindowsServiceState.Running;
+            var deadline = DateTime.UtcNow.AddSeconds(12);
+            var finalState = WindowsServiceState.Unknown;
+            while (DateTime.UtcNow < deadline)
+            {
+                finalState = await Task.Run(() => QueryWindowsServiceState(WindowsServiceName));
+                if (finalState == targetState)
+                    break;
+                await Task.Delay(300);
+            }
+
+            if (!shouldStop)
+                await Task.Delay(500); // Give IPC named pipe a moment to come online.
+
+            await RefreshAsync(includePolicySync: !shouldStop, forceActivityRefresh: true);
+
+            if (shouldStop)
+            {
+                ActivityNotice = finalState == WindowsServiceState.Stopped || !IsConnected
+                    ? "AppRoute service stopped. Tunnel and routing are now OFF."
+                    : "Stop requested; service is still shutting down.";
+            }
+            else
+            {
+                ActivityNotice = IsConnected
+                    ? "AppRoute service started and reconnected."
+                    : finalState == WindowsServiceState.Running
+                        ? "Service started; click Refresh if status has not updated yet."
+                        : "Start requested; service did not report Running within 12s.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ActivityNotice = $"Service toggle error: {ex.Message}";
+        }
+        finally
+        {
+            IsServiceTransitioning = false;
+        }
+    }
+
+    private enum WindowsServiceState { Unknown, NotInstalled, Stopped, StartPending, StopPending, Running, Paused }
+
+    private static WindowsServiceState QueryWindowsServiceState(string serviceName)
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "sc.exe"),
+                Arguments = $"query \"{serviceName}\"",
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            });
+            if (p is null) return WindowsServiceState.Unknown;
+            var output = p.StandardOutput.ReadToEnd() + "\n" + p.StandardError.ReadToEnd();
+            p.WaitForExit(5000);
+            if (p.ExitCode == 1060 || output.Contains("1060", StringComparison.Ordinal))
+                return WindowsServiceState.NotInstalled;
+
+            if (output.Contains("RUNNING", StringComparison.OrdinalIgnoreCase)) return WindowsServiceState.Running;
+            if (output.Contains("STOPPED", StringComparison.OrdinalIgnoreCase)) return WindowsServiceState.Stopped;
+            if (output.Contains("START_PENDING", StringComparison.OrdinalIgnoreCase)) return WindowsServiceState.StartPending;
+            if (output.Contains("STOP_PENDING", StringComparison.OrdinalIgnoreCase)) return WindowsServiceState.StopPending;
+            if (output.Contains("PAUSED", StringComparison.OrdinalIgnoreCase)) return WindowsServiceState.Paused;
+            return WindowsServiceState.Unknown;
+        }
+        catch
+        {
+            return WindowsServiceState.Unknown;
+        }
+    }
+
+    private static (bool Succeeded, bool CanceledByUac, string? ErrorMessage) RunServiceControl(string serviceName, string action)
+    {
+        var scPath = Path.Combine(Environment.SystemDirectory, "sc.exe");
+        var isAdmin = false;
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            isAdmin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        }
+        catch { }
+
+        try
+        {
+            if (isAdmin)
+            {
+                using var p = Process.Start(new ProcessStartInfo
+                {
+                    FileName = scPath,
+                    Arguments = $"{action} \"{serviceName}\"",
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                });
+                if (p is null) return (false, false, "Could not launch sc.exe.");
+                var output = (p.StandardOutput.ReadToEnd() + " " + p.StandardError.ReadToEnd()).Trim();
+                p.WaitForExit(10_000);
+                // Exit code 0 = ok, 1056 = already running, 1062 = already stopped.
+                if (p.ExitCode is 0 or 1056 or 1062)
+                    return (true, false, null);
+                return (false, false, string.IsNullOrWhiteSpace(output) ? $"sc.exe exited with code {p.ExitCode}" : output);
+            }
+
+            using var elevated = Process.Start(new ProcessStartInfo
+            {
+                FileName = scPath,
+                Arguments = $"{action} \"{serviceName}\"",
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+            if (elevated is null) return (false, false, "Could not launch elevated sc.exe.");
+            elevated.WaitForExit(10_000);
+            if (elevated.ExitCode is 0 or 1056 or 1062)
+                return (true, false, null);
+            return (false, false, $"sc.exe exited with code {elevated.ExitCode}");
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            return (false, true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, false, ex.Message);
+        }
+    }
+
     public async Task RefreshAsync(bool includePolicySync = true, bool forceActivityRefresh = false)
     {
         if (refreshInProgress) return;
@@ -1577,7 +1819,8 @@ public sealed class MainViewModel : ObservableObject
 
             if (result.PolicyChanged)
             {
-                var merged = new PolicyDefinition(loadedPolicy?.Generation ?? 1, result.Rules, result.Proxies);
+                var preservedDefault = ReconcileGlobalDefaultRoute(currentPolicy.DefaultRoute, result.Proxies, result.OnlineProxyIds);
+                var merged = new PolicyDefinition(loadedPolicy?.Generation ?? 1, result.Rules, result.Proxies, preservedDefault);
                 LoadPolicyIntoEditors(merged, preserveNewProxyDraft: true);
                 ApplyCompanionOnlineFlags(lastOnlineCompanionProxyIds);
 
@@ -2398,7 +2641,53 @@ public sealed class MainViewModel : ObservableObject
         }
 
         var proxies = Proxies.Select(ToProxyDefinition).ToArray();
-        return new PolicyDefinition(nextGen, builtRules, proxies);
+
+        GlobalRouteDefinition? defaultRoute = null;
+        if (GlobalRoute.Action == RouteAction.Proxy && GlobalRoute.ProxyId.HasValue && proxyIdSet.Contains(GlobalRoute.ProxyId.Value))
+        {
+            var validGlobalFallbacks = GlobalRoute.GetFallbackProxyIds()
+                .Where(id => id != GlobalRoute.ProxyId && proxyIdSet.Contains(id))
+                .ToArray();
+            defaultRoute = new GlobalRouteDefinition(
+                RouteAction.Proxy,
+                GlobalRoute.ProxyId,
+                validGlobalFallbacks.Length > 0 ? validGlobalFallbacks : null,
+                GlobalRoute.AllowUdp);
+        }
+        else if (GlobalRoute.Action == RouteAction.Block)
+        {
+            defaultRoute = new GlobalRouteDefinition(
+                RouteAction.Block,
+                null,
+                null,
+                GlobalRoute.AllowUdp);
+        }
+
+        return new PolicyDefinition(nextGen, builtRules, proxies, defaultRoute);
+    }
+
+    private static GlobalRouteDefinition? ReconcileGlobalDefaultRoute(
+        GlobalRouteDefinition? current,
+        IReadOnlyList<ProxyDefinition> updatedProxies,
+        IReadOnlyCollection<Guid> onlineIds)
+    {
+        if (current is null) return null;
+        if (current.Action != RouteAction.Proxy) return current;
+
+        var validIds = updatedProxies.Select(static p => p.Id).ToHashSet();
+        var primaryId = current.ProxyId;
+        if (!primaryId.HasValue || !validIds.Contains(primaryId.Value))
+        {
+            primaryId = updatedProxies.FirstOrDefault(p => onlineIds.Contains(p.Id))?.Id
+                        ?? updatedProxies.FirstOrDefault()?.Id;
+        }
+        if (!primaryId.HasValue)
+            return null;
+
+        var fbs = (current.FallbackProxyIds ?? [])
+            .Where(id => id != primaryId.Value && validIds.Contains(id))
+            .ToArray();
+        return new GlobalRouteDefinition(RouteAction.Proxy, primaryId.Value, fbs.Length > 0 ? fbs : null, current.AllowUdp);
     }
 
     public static List<RunningProcessChoice> ScanRunningProcesses()
@@ -2527,6 +2816,27 @@ public sealed class MainViewModel : ObservableObject
         suppressDirtyTracking = true;
         try
         {
+            var def = policy.DefaultRoute;
+            var defAction = def is { Action: RouteAction.Proxy or RouteAction.Block } ? def.Action : RouteAction.Direct;
+            Guid? defProxy = def?.ProxyId;
+            if (!defProxy.HasValue && rulePreferredProxies.TryGetValue(GlobalRoute.Id, out var savedGlobalProxy) &&
+                Proxies.Any(p => p.Id == savedGlobalProxy))
+            {
+                defProxy = savedGlobalProxy;
+            }
+            if (!defProxy.HasValue || Proxies.All(p => p.Id != defProxy.Value))
+                defProxy = Proxies.FirstOrDefault()?.Id;
+            if (def?.ProxyId.HasValue == true)
+                rulePreferredProxies[GlobalRoute.Id] = def.ProxyId.Value;
+
+            GlobalRoute.Action = defAction;
+            GlobalRoute.ProxyId = defProxy;
+            GlobalRoute.PreferredProxyId = defProxy;
+            GlobalRoute.AllowUdp = def?.AllowUdp ?? true;
+            GlobalRoute.FallbackProxyIdsText = def?.FallbackProxyIds is { Count: > 0 }
+                ? string.Join(", ", def.FallbackProxyIds)
+                : "";
+
             EnsureBuiltInTestBenchRule();
             EnsureDefaultDnsProxySelected();
         }
@@ -2906,6 +3216,17 @@ public sealed class MainViewModel : ObservableObject
                 r.SetFallbackProxyIds(fbs.Where(x => x != id));
         }
 
+        if (GlobalRoute.ProxyId == id)
+        {
+            var next = Proxies.FirstOrDefault()?.Id;
+            GlobalRoute.ProxyId = next;
+            if (!next.HasValue && GlobalRoute.Action == RouteAction.Proxy)
+                GlobalRoute.Action = RouteAction.Direct;
+        }
+        var globalFbs = GlobalRoute.GetFallbackProxyIds();
+        if (globalFbs.Contains(id))
+            GlobalRoute.SetFallbackProxyIds(globalFbs.Where(x => x != id));
+
         if (SelectedDnsProxyId == id)
             EnsureDefaultDnsProxySelected();
 
@@ -3136,6 +3457,7 @@ public sealed class MainViewModel : ObservableObject
     private void RefreshAllRuleTooltips()
     {
         var lookup = Proxies.ToDictionary(static p => p.Id, static p => p.Name);
+        GlobalRoute.RefreshFallbackTooltip(lookup);
         foreach (var rule in Rules)
             rule.RefreshFallbackTooltip(lookup);
     }
@@ -3173,6 +3495,12 @@ public sealed class MainViewModel : ObservableObject
                 HasUnsavedPolicyChanges = true;
                 return;
             }
+        }
+
+        if (!DefaultRoutesEqual(draft.DefaultRoute, loadedPolicy.DefaultRoute))
+        {
+            HasUnsavedPolicyChanges = true;
+            return;
         }
 
         // Compare rules; ignore a newly auto-injected Row 0 only if it wasn't persisted yet AND wasn't edited by the user.
@@ -3223,6 +3551,21 @@ public sealed class MainViewModel : ObservableObject
             return false;
 
         return true;
+    }
+
+    private static bool DefaultRoutesEqual(GlobalRouteDefinition? a, GlobalRouteDefinition? b)
+    {
+        var aAction = a is { Action: RouteAction.Proxy or RouteAction.Block } ? a.Action : RouteAction.Direct;
+        var bAction = b is { Action: RouteAction.Proxy or RouteAction.Block } ? b.Action : RouteAction.Direct;
+        if (aAction != bAction) return false;
+        if (aAction == RouteAction.Direct) return true;
+        if ((a?.AllowUdp ?? true) != (b?.AllowUdp ?? true)) return false;
+        if (aAction == RouteAction.Block) return true;
+        if (a?.ProxyId != b?.ProxyId) return false;
+
+        var aFb = a?.FallbackProxyIds ?? [];
+        var bFb = b?.FallbackProxyIds ?? [];
+        return aFb.Count == bFb.Count && aFb.SequenceEqual(bFb);
     }
 
     // -------------------------------------------------------------------------

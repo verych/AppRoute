@@ -577,3 +577,24 @@
     - `AppRoute-0.9.9-win-x64.msi` (`4.11 MB`, `SHA-256: 5DBB6886E34A4F9E59E38FFB121C03E2A090655F281F8D4592345C9E5D07DAA9`)
     - `AppRoute-0.9.9-win-x64.zip` (`3.10 MB`, `SHA-256: EFDC53AA5CB8B192BAD065181FD342F467011B84B4FF3CEE5C75FAADFCC703B0`)
 - Точка возобновления: изменения запушены в `develop` и влиты в `main`.
+
+## 18.12.2026, 15:10 МСК, глобальный режим All Applications (TUN / Direct / Block) с переопределением правилами ниже (ветка develop)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Цель: добавить сверху вкладки `Applications` (над строкой `0 AppRoute Test Bench`) заметный блок `All Applications (System-Wide Default / TUN)` с крупными кнопками `Proxy` / `Direct` (по умолчанию) / `Block`, выбором прокси, `UDP` и `Fallback Proxies`. Любое правило приложения ниже в списке переопределяет глобальный режим (например, `All = Proxy`, но `Chrome = Direct`; или `All = Block`, но `Telegram = Proxy`). Обеспечить автоматическое исключение локальных прокси-процессов (`LocalProxyBypass`), чтобы глобальный `Proxy`/`Block` не зацикливал и не блокировал сам StrangeVPN / xray / Nekoray.
+- Изменения:
+  - [src/AppRoute.Contracts/Models.cs](src/AppRoute.Contracts/Models.cs): добавлен `GlobalRouteDefinition(Action, ProxyId, FallbackProxyIds, AllowUdp)` и опциональное поле `PolicyDefinition.DefaultRoute` (обратно совместимо с существующими базами SQLite и IPC).
+  - [src/AppRoute.Core/PolicyCompiler.cs](src/AppRoute.Core/PolicyCompiler.cs) и [src/AppRoute.Core/UiSupport.cs](src/AppRoute.Core/UiSupport.cs): валидация и компиляция `DefaultRoute` с фиксированным `CompiledPolicy.GlobalDefaultRuleId`; все правила конкретных приложений проверяются первыми и всегда переопределяют `DefaultRoute`; если ни одно правило не подошло, применяется `DefaultRoute` (`Direct` / `Proxy` с фолбэками и UDP / `Block`); обновлен `RulePreviewHelper`.
+  - [src/AppRoute.Wintun/IpHelperNative.cs](src/AppRoute.Wintun/IpHelperNative.cs) и [src/AppRoute.Wintun/WintunTunnelEngine.cs](src/AppRoute.Wintun/WintunTunnelEngine.cs): добавлен `ResolveListeningTcpPids` и автоматическое исключение процессов локальных loopback-прокси (`LocalProxyBypass -> Direct`, например StrangeVPN / xray / Nekoray) при глобальном `Proxy`/`Block`; поддержана отложенная SNI-инспекция для доменных исключений поверх глобального `Proxy`; при переходе в глобальный `Block` принудительно разрываются активные неисключенные прямые потоки.
+  - [src/AppRoute.UI/MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml), [src/AppRoute.UI/MainWindow.xaml.cs](src/AppRoute.UI/MainWindow.xaml.cs) и [src/AppRoute.UI/ViewModels/MainViewModel.cs](src/AppRoute.UI/ViewModels/MainViewModel.cs): добавлена закрепленная панель `All Applications` над строкой `0 AppRoute Test Bench` с крупными 1-click кнопками `Proxy` / `Direct` (по умолчанию) / `Block`, динамической цветовой индикацией (`DIRECT` / `GLOBAL TUN` / `KILL SWITCH`), выбором прокси, флагом `UDP`, редактором `Fallback Proxies`, отслеживанием несохраненных изменений и сохранением при синхронизации StrangeVPN; в верхнюю шапку рядом с `Refresh` и `Exit UI` добавлена кнопка `Stop Service` / `Start Service` (с поддержкой UAC при запуске без прав администратора и автоматическим обновлением статуса); версия UI обновлена до `v0.9.10`.
+  - [tests/AppRoute.Tests/Program.cs](tests/AppRoute.Tests/Program.cs): добавлен комплексный unit-тест `GlobalDefaultRoutePrecedenceAndPersistenceAsync` (Global Proxy + Chrome Direct, Global Block + Telegram Proxy, SNI-исключения поверх Global Proxy, SQLite round-trip, определение PID локального listener).
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx`: `0` предупреждений, `0` ошибок.
+  - `AppRoute.Tests.exe`: `48/48 passed`.
+  - Живой WPF smoke-тест `MainWindow`: `UI_MAIN_GLOBAL_SMOKE_OK default=Direct blockBadge=KILL SWITCH proxyBadge=GLOBAL TUN`.
+  - Живой e2e тест на `AppRoute-TUN`: `All Applications = Block` немедленно отклонил исходящее соединение неуправляемого процесса (`ConnectionRefused`, `LIVE_GLOBAL_KILLSWITCH_PASS`).
+  - Живой тест кнопки `Stop Service` / `Start Service` поверх установленного `AppRoute-0.9.10-win-x64.msi`: `Stop Service -> Start Service -> reconnect` пройден (`exit=0`, установка MSI `4.10s`).
+  - Артефакты `0.9.10` в `releases\`:
+    - `AppRoute-0.9.10-win-x64.msi` (`4.12 MB`, `SHA-256: 4D3D5198052ED11521722F0B849F87BCCEDCAE9F41A3915A6153E4F675B32ACA`)
+    - `AppRoute-0.9.10-win-x64.zip` (`3.12 MB`, `SHA-256: 84C84F2E810B554E728B27BABEBB4C6CB8B36E29AE6F884166828282B09C51F2`)
+- Точка возобновления: релиз `0.9.10` собран, проверен в `AppRoute-Lab`, запушен в `develop` и `main`.

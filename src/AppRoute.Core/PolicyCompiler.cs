@@ -116,8 +116,48 @@ public static class PolicyCompiler
                 fallbackIds.ToArray(), domains, rule.AllowUdp));
         }
         rules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
+
+        CompiledGlobalRoute? compiledDefault = null;
+        if (definition.DefaultRoute is { } def)
+        {
+            if (!Enum.IsDefined(def.Action))
+                Fail("InvalidAction", "Unknown global default route action.");
+
+            var defFallbacks = def.FallbackProxyIds ?? [];
+            if (defFallbacks.Count > MaxConditionsPerRule)
+                Fail("ResourceLimit", "Global default route exceeds its fallback proxy limit.");
+
+            if (def.Action == RouteAction.Proxy)
+            {
+                if (!def.ProxyId.HasValue || !proxies.ContainsKey(def.ProxyId.Value))
+                    Fail("MissingProxy", "Global default Proxy route must refer to an existing proxy.");
+                var seenDefFb = new HashSet<Guid> { def.ProxyId.Value };
+                foreach (var fbId in defFallbacks)
+                {
+                    if (fbId == Guid.Empty || !proxies.ContainsKey(fbId))
+                        Fail("MissingProxy", "Global default fallback proxy must refer to an existing proxy.");
+                    if (!seenDefFb.Add(fbId))
+                        Fail("DuplicateProxy", "Global default fallback proxy list contains a duplicate or primary proxy ID.");
+                }
+            }
+            else
+            {
+                if (def.ProxyId.HasValue || defFallbacks.Count > 0)
+                    Fail("UnexpectedProxy", "Only a Proxy global default route may refer to proxies.");
+            }
+
+            if (def.Action is RouteAction.Proxy or RouteAction.Block)
+            {
+                compiledDefault = new CompiledGlobalRoute(
+                    def.Action,
+                    def.ProxyId,
+                    defFallbacks.ToArray(),
+                    def.AllowUdp);
+            }
+        }
+
         return new CompiledPolicy(definition.Generation, rules.ToArray(),
-            new ReadOnlyDictionary<Guid, ProxyDefinition>(proxies));
+            new ReadOnlyDictionary<Guid, ProxyDefinition>(proxies), compiledDefault);
     }
 
     internal static string NormalizePath(string? path)
@@ -182,16 +222,21 @@ public static class PolicyCompiler
 
 public sealed class CompiledPolicy
 {
+    public static readonly Guid GlobalDefaultRuleId = new("a1000000-0000-4000-8000-000000000000");
+
     private readonly CompiledRule[] rules;
     private readonly HashSet<string> ruleExecutablePaths;
     private readonly bool hasIncludeChildrenRule;
+    private readonly CompiledGlobalRoute? defaultRoute;
 
     internal CompiledPolicy(ulong generation, CompiledRule[] rules,
-        IReadOnlyDictionary<Guid, ProxyDefinition> proxies)
+        IReadOnlyDictionary<Guid, ProxyDefinition> proxies,
+        CompiledGlobalRoute? defaultRoute = null)
     {
         Generation = generation;
         this.rules = rules;
         Proxies = proxies;
+        this.defaultRoute = defaultRoute;
         ruleExecutablePaths = new HashSet<string>(rules.Length, StringComparer.OrdinalIgnoreCase);
         foreach (var rule in rules)
         {
@@ -204,18 +249,71 @@ public sealed class CompiledPolicy
     public ulong Generation { get; }
     public int RuleCount => rules.Length;
     public IReadOnlyDictionary<Guid, ProxyDefinition> Proxies { get; }
+    public bool HasNonDirectDefaultRoute => defaultRoute is { Action: RouteAction.Proxy or RouteAction.Block };
+    public RouteAction DefaultRouteAction => defaultRoute?.Action ?? RouteAction.Direct;
 
-    public bool ContainsProxyRule(Guid ruleId, Guid proxyId) =>
-        rules.Any(r => r.Id == ruleId && r.Action == RouteAction.Proxy &&
+    public bool ContainsProxyRule(Guid ruleId, Guid proxyId)
+    {
+        if (ruleId == GlobalDefaultRuleId && defaultRoute is { Action: RouteAction.Proxy })
+            return defaultRoute.ProxyId == proxyId || defaultRoute.FallbackProxyIds.Contains(proxyId);
+
+        return rules.Any(r => r.Id == ruleId && r.Action == RouteAction.Proxy &&
             (r.ProxyId == proxyId || r.FallbackProxyIds.Contains(proxyId)));
+    }
 
-    public bool HasAnyRuleForProcess(ProcessIdentity? process, IReadOnlyList<ProcessIdentity>? verifiedAncestors)
+    public bool HasExplicitRuleForProcess(ProcessIdentity? process, IReadOnlyList<ProcessIdentity>? verifiedAncestors)
     {
         if (rules.Length == 0 || process is null) return false;
         var path = TryNormalizePath(process.ExecutablePath);
         if (path is null) return false;
         if (ruleExecutablePaths.Contains(path)) return true;
         return hasIncludeChildrenRule && AnyAncestorMatchesRulePath(verifiedAncestors);
+    }
+
+    public bool HasAnyRuleForProcess(ProcessIdentity? process, IReadOnlyList<ProcessIdentity>? verifiedAncestors)
+    {
+        if (HasNonDirectDefaultRoute) return true;
+        return HasExplicitRuleForProcess(process, verifiedAncestors);
+    }
+
+    public PolicyDecision EvaluateDefaultRouteOnly(TransportProtocol protocol)
+    {
+        if (defaultRoute is null || defaultRoute.Action is RouteAction.Direct or RouteAction.SystemDefault)
+            return new PolicyDecision(RouteAction.SystemDefault, null, null, Generation, "NoMatchingRule");
+
+        if (defaultRoute.Action == RouteAction.Block)
+            return new PolicyDecision(RouteAction.Block, GlobalDefaultRuleId, null, Generation, "GlobalDefaultBlock");
+
+        if (protocol != TransportProtocol.Tcp)
+        {
+            if (protocol == TransportProtocol.Udp &&
+                defaultRoute.AllowUdp &&
+                defaultRoute.ProxyId.HasValue &&
+                Proxies.TryGetValue(defaultRoute.ProxyId.Value, out var udpProxy) &&
+                udpProxy.Protocol == ProxyProtocol.Socks5 &&
+                udpProxy.EnableUdpAssociate)
+            {
+                var udpFallbacks = defaultRoute.FallbackProxyIds
+                    .Where(id => Proxies.TryGetValue(id, out var p) && p.Protocol == ProxyProtocol.Socks5 && p.EnableUdpAssociate)
+                    .ToArray();
+                return new PolicyDecision(
+                    RouteAction.Proxy,
+                    GlobalDefaultRuleId,
+                    defaultRoute.ProxyId,
+                    Generation,
+                    "GlobalDefaultUdpProxy",
+                    udpFallbacks.Length > 0 ? udpFallbacks : null);
+            }
+            return new PolicyDecision(RouteAction.Block, GlobalDefaultRuleId, null, Generation, "GlobalDefaultUnsupportedTransport");
+        }
+
+        return new PolicyDecision(
+            RouteAction.Proxy,
+            GlobalDefaultRuleId,
+            defaultRoute.ProxyId,
+            Generation,
+            "GlobalDefaultProxy",
+            defaultRoute.FallbackProxyIds.Length > 0 ? defaultRoute.FallbackProxyIds : null);
     }
 
     private bool AnyAncestorMatchesRulePath(IReadOnlyList<ProcessIdentity>? verifiedAncestors)
@@ -280,12 +378,12 @@ public sealed class CompiledPolicy
         catch (PolicyValidationException) { return new PolicyDecision(RouteAction.Block, null, null, Generation, "InvalidProcessPath"); }
 
         if (rules.Length == 0)
-            return new PolicyDecision(RouteAction.SystemDefault, null, null, Generation, "NoMatchingRule");
+            return EvaluateDefaultRouteOnly(request.Protocol);
 
         if (!ruleExecutablePaths.Contains(path) &&
             (!hasIncludeChildrenRule || !AnyAncestorMatchesRulePath(request.VerifiedAncestors)))
         {
-            return new PolicyDecision(RouteAction.SystemDefault, null, null, Generation, "NoMatchingRule");
+            return EvaluateDefaultRouteOnly(request.Protocol);
         }
 
         foreach (var rule in rules)
@@ -338,7 +436,7 @@ public sealed class CompiledPolicy
                 explicitMatch ? "ExplicitRule" : "InheritedRule",
                 rule.FallbackProxyIds.Length > 0 ? rule.FallbackProxyIds : null);
         }
-        return new PolicyDecision(RouteAction.SystemDefault, null, null, Generation, "NoMatchingRule");
+        return EvaluateDefaultRouteOnly(request.Protocol);
     }
 
     private static string? TryNormalizePath(string? path)
@@ -347,6 +445,12 @@ public sealed class CompiledPolicy
         catch (PolicyValidationException) { return null; }
     }
 }
+
+internal sealed record CompiledGlobalRoute(
+    RouteAction Action,
+    Guid? ProxyId,
+    Guid[] FallbackProxyIds,
+    bool AllowUdp);
 
 internal sealed record CompiledRule(Guid Id, int Priority, string ExecutablePath,
     bool IncludeChildren, RouteAction Action, Guid? ProxyId, string? UserSid,

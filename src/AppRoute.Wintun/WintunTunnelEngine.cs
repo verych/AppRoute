@@ -34,7 +34,8 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         CompiledPolicy Policy,
         IReadOnlyDictionary<Guid, ProxyCredentials> Credentials,
         ulong Generation,
-        bool FailClosed);
+        bool FailClosed,
+        ushort[] LocalProxyPorts);
 
     private sealed class ManagedConnectionEntry(
         ulong connectionId,
@@ -196,6 +197,13 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
     private long lastRelaySocketErrorTick = long.MinValue / 2;
     private int suppressedRelaySocketErrors;
 
+    // Cache of local loopback proxy listener PIDs/paths so Global TUN (Proxy/Block) never loops or blocks the local proxy engine itself.
+    private readonly object localProxyBypassLock = new();
+    private HashSet<uint> localProxyListenerPids = [];
+    private HashSet<string> localProxyExePaths = new(StringComparer.OrdinalIgnoreCase);
+    private long localProxyBypassCachedTicks;
+    private static readonly long LocalProxyBypassCacheTtlTicks = TimeSpan.FromSeconds(2).Ticks;
+
     private Channel<(UdpForwardPacket Packet, byte[] Payload)>? udpQueue;
     private Task? udpTask;
 
@@ -220,7 +228,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
     {
         this.report = report;
         var empty = PolicyCompiler.Compile(new PolicyDefinition(1, [], []));
-        runtimeState = new RuntimePolicyState(empty, new Dictionary<Guid, ProxyCredentials>(), 1, false);
+        runtimeState = new RuntimePolicyState(empty, new Dictionary<Guid, ProxyCredentials>(), 1, false, []);
     }
 
     public ulong AdapterLuid => adapter?.Luid ?? 0;
@@ -251,7 +259,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         return new DriverStatus(
             Generation: state.Generation,
             LiveRoutes: checked((uint)((nat?.ActiveFlowCount ?? 0) + proxyUdpSessions.Count)),
-            Rules: checked((uint)state.Policy.RuleCount),
+            Rules: checked((uint)(state.Policy.RuleCount + (state.Policy.HasNonDirectDefaultRoute ? 1 : 0))),
             TrackedFlows: unchecked((ulong)(nat?.TrackedFlows ?? 0)),
             AbortedFlows: unchecked((ulong)(nat?.AbortedFlows ?? 0)),
             UntrackedFlows: 0,
@@ -465,7 +473,14 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(rawPolicy);
         ArgumentNullException.ThrowIfNull(credentials);
 
-        Volatile.Write(ref runtimeState, new RuntimePolicyState(compiled, credentials, generation, FailClosed: false));
+        var localProxyPorts = rawPolicy.Proxies
+            .Where(static p => IPAddress.TryParse(p.ConnectAddress ?? p.Host.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip))
+            .Select(static p => p.Port)
+            .Distinct()
+            .ToArray();
+
+        Volatile.Write(ref runtimeState, new RuntimePolicyState(compiled, credentials, generation, FailClosed: false, localProxyPorts));
+        lock (localProxyBypassLock) { localProxyBypassCachedTicks = 0; }
 
         var proxyMap = rawPolicy.Proxies.ToDictionary(static p => p.Id);
         var proxyExePaths = rawPolicy.Rules
@@ -487,6 +502,15 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
 
         dynamicGuard?.SyncTunnelPermits(AdapterLuid, proxyExePaths, udpAllowedExePaths);
         DisconnectStaleConnections(conn => !compiled.ContainsProxyRule(conn.RuleId, conn.ProxyId));
+        if (compiled.DefaultRouteAction == RouteAction.Block)
+        {
+            // Tear down existing direct flows from non-exempt processes when global Block (Kill Switch) activates.
+            natEngine?.InvalidateFlows(flow =>
+                flow.Decision.Action is RouteAction.Direct or RouteAction.SystemDefault &&
+                flow.Decision.Reason != "LocalProxyBypass" &&
+                flow.Decision.Reason != "ExplicitRule" &&
+                flow.Decision.Reason != "InheritedRule");
+        }
     }
 
     public void EnterFailClosed(PolicyDefinition? policy, ulong generation)
@@ -495,7 +519,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             ? PolicyCompiler.Compile(policy)
             : PolicyCompiler.Compile(new PolicyDefinition(Math.Max(1, generation), [], []));
         Volatile.Write(ref runtimeState,
-            new RuntimePolicyState(compiled, new Dictionary<Guid, ProxyCredentials>(), generation, FailClosed: true));
+            new RuntimePolicyState(compiled, new Dictionary<Guid, ProxyCredentials>(), generation, FailClosed: true, []));
 
         dynamicGuard?.ClearPermits();
         DisconnectStaleConnections(_ => true);
@@ -855,11 +879,11 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                 (now - cached.CachedTicks) < (cached.Found ? UdpOwnerCacheTtlTicks : UdpNegativeCacheTtlTicks))
             {
                 if (!cached.Found || cached.ProcessId is 0 or 4)
-                    return (0, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "SystemOrUnknownPid"));
+                    return (0, 0, EvaluateFallbackForUnknownPid(state, protocol));
                 if (cached.ProcessId == selfPid)
                     return (selfPid, 0, EvaluateSelfProcessDecision(state.Generation));
                 if (cached.Process is null)
-                    return (cached.ProcessId, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "ProcessExited"));
+                    return (cached.ProcessId, 0, EvaluateFallbackForUnknownPid(state, protocol, "ProcessExited"));
 
                 if (cached.PolicyGeneration == state.Generation)
                 {
@@ -909,7 +933,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         }
 
         if (!found || pid is 0 or 4)
-            return (0, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "SystemOrUnknownPid"));
+            return (0, 0, EvaluateFallbackForUnknownPid(state, protocol));
 
         if (pid == selfPid)
             return (pid, 0, EvaluateSelfProcessDecision(state.Generation));
@@ -917,7 +941,18 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         if (!procResolved)
             proc = processResolver.Resolve(pid);
         if (proc is null)
-            return (pid, 0, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "ProcessExited"));
+            return (pid, 0, EvaluateFallbackForUnknownPid(state, protocol, "ProcessExited"));
+
+        // Auto-exempt local loopback proxy listener processes (e.g. StrangeVPN, xray, Nekoray) from
+        // global All Applications Proxy/Block rules so they never loop or lock out proxied apps.
+        if (state.Policy.HasNonDirectDefaultRoute &&
+            state.LocalProxyPorts.Length > 0 &&
+            !state.Policy.HasExplicitRuleForProcess(proc.Identity, proc.VerifiedAncestors) &&
+            IsLocalProxyProcess(pid, proc, state.LocalProxyPorts))
+        {
+            return (pid, proc.Identity.CreationTimeTicks,
+                new PolicyDecision(RouteAction.Direct, null, null, state.Generation, "LocalProxyBypass"));
+        }
 
         if (!state.Policy.HasAnyRuleForProcess(proc.Identity, proc.VerifiedAncestors))
             return (pid, proc.Identity.CreationTimeTicks, new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "NoMatchingRule"));
@@ -931,9 +966,9 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             protocol));
 
         // If this process has domain-conditioned rules, defer TCP evaluation to HandleAcceptedTcpAsync
-        // (so we never attempt a direct pre-connect before reading TLS SNI / HTTP Host) and drop QUIC
-        // (UDP 443) so browsers cleanly fall back to TCP TLS 443 where SNI matching applies.
-        if (decision.Action != RouteAction.Proxy &&
+        // (so we never attempt a direct pre-connect or prematurely apply the global fallback before reading
+        // TLS SNI / HTTP Host) and drop QUIC (UDP 443) so browsers cleanly fall back to TCP TLS 443.
+        if ((decision.Action != RouteAction.Proxy || decision.RuleId == CompiledPolicy.GlobalDefaultRuleId) &&
             state.Policy.HasDomainRulesForProcess(proc.Identity, proc.VerifiedAncestors))
         {
             if (protocol == TransportProtocol.Tcp)
@@ -953,6 +988,52 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         }
 
         return (pid, proc.Identity.CreationTimeTicks, decision with { Generation = state.Generation });
+    }
+
+    private static PolicyDecision EvaluateFallbackForUnknownPid(
+        RuntimePolicyState state,
+        TransportProtocol protocol,
+        string defaultReason = "SystemOrUnknownPid")
+    {
+        if (!state.Policy.HasNonDirectDefaultRoute)
+            return new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, defaultReason);
+
+        var decision = state.Policy.EvaluateDefaultRouteOnly(protocol);
+        if (state.FailClosed && decision.Action == RouteAction.Proxy)
+            return new PolicyDecision(RouteAction.Block, decision.RuleId, null, state.Generation, "ServiceFailClosed");
+        return decision with { Generation = state.Generation };
+    }
+
+    private bool IsLocalProxyProcess(uint pid, ResolvedProcessInfo? proc, ushort[] localProxyPorts)
+    {
+        var now = DateTime.UtcNow.Ticks;
+        HashSet<uint> pids;
+        HashSet<string> paths;
+        lock (localProxyBypassLock)
+        {
+            if (now - localProxyBypassCachedTicks >= LocalProxyBypassCacheTtlTicks)
+            {
+                var resolvedPids = IpHelperNative.ResolveListeningTcpPids(localProxyPorts);
+                var resolvedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var listenerPid in resolvedPids)
+                {
+                    var info = processResolver.Resolve(listenerPid);
+                    if (!string.IsNullOrWhiteSpace(info?.Identity.ExecutablePath))
+                        resolvedPaths.Add(info.Identity.ExecutablePath);
+                }
+                localProxyListenerPids = resolvedPids;
+                localProxyExePaths = resolvedPaths;
+                localProxyBypassCachedTicks = now;
+            }
+            pids = localProxyListenerPids;
+            paths = localProxyExePaths;
+        }
+
+        if (pids.Contains(pid))
+            return true;
+        if (proc is not null && paths.Contains(proc.Identity.ExecutablePath))
+            return true;
+        return false;
     }
 
     private void PruneUdpOwnerCache(long nowTicks)
