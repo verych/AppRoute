@@ -17,9 +17,8 @@
                   AllowSameVersionUpgrades="yes"
                   Schedule="afterInstallInitialize" />
 
-    <!-- Fast installation: skip slow System Restore Point creation & RestartManager service-timeout stalls -->
+    <!-- Fast installation: skip slow System Restore Point creation (keep fast RestartManager enabled!) -->
     <Property Id="MSIFASTINSTALL" Value="7" />
-    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
 
     <MediaTemplate EmbedCab="yes" CompressionLevel="mszip" />
 
@@ -36,15 +35,15 @@
     <Launch Condition="VersionNT64 &gt;= 603"
             Message="[ProductName] requires 64-bit Windows 10 or Windows 11." />
 
-    <!-- Close AppRoute UI and TestBench gracefully before upgrade/uninstall -->
+    <!-- Terminate AppRoute UI and TestBench immediately before upgrade/uninstall (UI hides on WM_CLOSE to tray) -->
     <util:CloseApplication Id="CloseAppRouteUi"
                            Target="AppRoute.UI.exe"
-                           CloseMessage="yes"
+                           CloseMessage="no"
                            TerminateProcess="1"
                            RebootPrompt="no" />
     <util:CloseApplication Id="CloseAppRouteTestBench"
                            Target="AppRouteTestApp.exe"
-                           CloseMessage="yes"
+                           CloseMessage="no"
                            TerminateProcess="1"
                            RebootPrompt="no" />
 

@@ -30,6 +30,7 @@ public partial class App : System.Windows.Application
         };
 
         base.OnStartup(e);
+        SessionEnding += (_, _) => allowWindowClose = true;
 
         var initialPrefs = UiPreferencesStore.LoadPreferences();
         ThemeManager.Initialize(ThemeManager.ParsePreference(initialPrefs.ThemeMode));

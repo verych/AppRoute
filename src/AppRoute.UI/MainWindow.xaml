@@ -218,7 +218,7 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock Grid.Column="2" Text="AppRoute v0.9.11 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
+            <TextBlock Grid.Column="2" Text="AppRoute v0.9.12 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
         </Grid>
 
         <!-- Main Navigation Tabs -->

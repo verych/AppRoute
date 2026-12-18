@@ -616,3 +616,18 @@
     - `AppRoute-0.9.11-win-x64.msi` (`4.12 MB`, `SHA-256: 641F0EB7D865CF9D869861509FDFC070769D493BDBF60123D82855124E200CF9`)
     - `AppRoute-0.9.11-win-x64.zip` (`3.12 MB`, `SHA-256: B38069FD39DA3E854EDFE7999030A7FFC08D42017FBC279DB25176134EBA648F`)
 - Точка возобновления: релиз `0.9.11` собран, проверен в `AppRoute-Lab`, запушен в `develop` и `main`.
+
+## 18.12.2026, 15:39 МСК, исправление 5-минутного зависания InstallValidate в MSI (v0.9.12)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Причина: по журналу `MsiInstaller` на рабочем ПК `0.9.7` без `MSIRESTARTMANAGERCONTROL=Disable` ставился за `22s`, а `0.9.8` и `0.9.11` с этим флагом зависали на `Validating install` на 5-10+ минут (отключение Restart Manager включает устаревший последовательный скан `FilesInUse` по всем процессам/окнам системы), плюс `CloseApplication CloseMessage="yes"` слал `WM_CLOSE` окну `AppRoute.UI`, которое сворачивается в трей.
+- Изменения:
+  - [src/AppRoute.Installer/Package.wxs](src/AppRoute.Installer/Package.wxs): удален `MSIRESTARTMANAGERCONTROL=Disable` (оставлен `MSIFASTINSTALL=7`), `util:CloseApplication` переведен на `CloseMessage="no" TerminateProcess="1"`.
+  - [src/AppRoute.UI/App.xaml.cs](src/AppRoute.UI/App.xaml.cs): добавлена обработка `SessionEnding` для чистого закрытия `AppRoute.UI` при системных событиях.
+  - [src/AppRoute.UI/MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml): версия в футере обновлена до `v0.9.12`.
+- Проверка в `AppRoute-Lab`:
+  - Обновление `AppRoute-0.9.12-win-x64.msi` поверх одновременно работающих `AppRouteLabService` и `AppRoute.UI.exe --minimized`: `UPGRADE_WHILE_RUNNING_OK elapsed=1.03s svc=Running oldUiExited=True`.
+  - Артефакты `0.9.12` в `releases\`:
+    - `AppRoute-0.9.12-win-x64.msi` (`4.12 MB`, `SHA-256: 8104382631F8C51A38167A2960308C13F1552AA6622A943971A4157B15B695F7`)
+    - `AppRoute-0.9.12-win-x64.zip` (`3.12 MB`, `SHA-256: 7E15421DE35F7155148A31D47BFE87B65FDFFECE4961B1FD28B9403EF45D16F0`)
+- Точка возобновления: релиз `0.9.12` готов к установке, запушен в `develop` и `main`.
