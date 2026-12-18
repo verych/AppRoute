@@ -598,3 +598,21 @@
     - `AppRoute-0.9.10-win-x64.msi` (`4.12 MB`, `SHA-256: 4D3D5198052ED11521722F0B849F87BCCEDCAE9F41A3915A6153E4F675B32ACA`)
     - `AppRoute-0.9.10-win-x64.zip` (`3.12 MB`, `SHA-256: 84C84F2E810B554E728B27BABEBB4C6CB8B36E29AE6F884166828282B09C51F2`)
 - Точка возобновления: релиз `0.9.10` собран, проверен в `AppRoute-Lab`, запушен в `develop` и `main`.
+
+## 18.12.2026, 15:22 МСК, система тем оформления (Dark / Light / Auto по Windows) и светлая тема (ветка develop, v0.9.11)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Цель: реализовать мгновенное переключение тем (`Auto` / `Dark` / `Light`) без перезапуска UI с сохранением выбора, автоматическим отслеживанием системной темы Windows в режиме `Auto`, переключением цвета нативного заголовка окна Windows 11 (DWM) и отдельной проработанной светлой темой ("Nordic Crystal") для всех окон, карточек, таблиц, диалогов и всплывающих подсказок `RichHint`.
+- Изменения:
+  - [src/AppRoute.UI/Themes/DarkTheme.xaml](src/AppRoute.UI/Themes/DarkTheme.xaml) и [src/AppRoute.UI/Themes/LightTheme.xaml](src/AppRoute.UI/Themes/LightTheme.xaml): вынесена полная система семантических кистей (55+ токенов поверхностей, границ, текста, акцентов, статусных бейджей, скроллбаров, панелей `Global TUN` / `Kill Switch` и `RichHint`). Для светлой темы собрана контрастная палитра "Nordic Crystal" (воздушный фон `#F1F5F9`, белые карточки `#FFFFFF`, глубокий сланец `#0F172A`, изумрудный `#059669`, океанический синий `#0284C7`, пастельные статусные плашки с высоким контрастом).
+  - [src/AppRoute.UI/ThemeManager.cs](src/AppRoute.UI/ThemeManager.cs) и [src/AppRoute.UI/DarkTitleBarHelper.cs](src/AppRoute.UI/DarkTitleBarHelper.cs): динамическая подмена `ResourceDictionary` в `Application.Current.Resources.MergedDictionaries`, чтение системной темы Windows (`HKCU\...\Personalize\AppsUseLightTheme`), живое отслеживание `SystemEvents.UserPreferenceChanged` в режиме `Auto` и мгновенное переключение DWM-заголовка (`DWMWA_USE_IMMERSIVE_DARK_MODE` + `DWMWA_CAPTION_COLOR`) на всех открытых окнах.
+  - [src/AppRoute.UI/App.xaml](src/AppRoute.UI/App.xaml), [src/AppRoute.UI/App.xaml.cs](src/AppRoute.UI/App.xaml.cs), [src/AppRoute.UI/Controls/RichHint.cs](src/AppRoute.UI/Controls/RichHint.cs), [src/AppRoute.UI/MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml), [src/AppRoute.UI/DomainsEditorWindow.xaml](src/AppRoute.UI/DomainsEditorWindow.xaml), [src/AppRoute.UI/DomainsEditorWindow.xaml.cs](src/AppRoute.UI/DomainsEditorWindow.xaml.cs), [src/AppRoute.UI/FallbackProxiesWindow.xaml](src/AppRoute.UI/FallbackProxiesWindow.xaml), [src/AppRoute.UI/FallbackProxiesWindow.xaml.cs](src/AppRoute.UI/FallbackProxiesWindow.xaml.cs), [src/AppRoute.UI/ProcessPickerWindow.xaml](src/AppRoute.UI/ProcessPickerWindow.xaml): 100% кистей переведены на `DynamicResource` (`0` зашитых hex-цветов вне `Themes/`).
+  - [src/AppRoute.UI/UiPreferencesStore.cs](src/AppRoute.UI/UiPreferencesStore.cs) и [src/AppRoute.UI/ViewModels/MainViewModel.cs](src/AppRoute.UI/ViewModels/MainViewModel.cs): сохранение `ThemeMode` (`Auto` / `Dark` / `Light`) в `ui-preferences.json`, компактный переключатель `Auto | Dark | Light` в футере главного окна и карточка `// APPEARANCE & THEME` на вкладке `Settings`; версия в футере обновлена до `v0.9.11`.
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx`: `0` предупреждений, `0` ошибок; `AppRoute.Tests.exe`: `48/48 passed`.
+  - Живой WPF-тест переключения тем (`Dark #FF0B0F17 -> Light #FFF1F5F9 -> Dark #FF0B0F17 -> Auto`) с одновременно открытыми `MainWindow`, `DomainsEditorWindow` и `FallbackProxiesWindow` и проверкой сохранения в `ui-preferences.json`: `exit=0`.
+  - Сборка и проверка `AppRoute-0.9.11-win-x64.msi`: установка `4.08s`, `AppRouteLabService=Running`, чистое удаление `exit=0`.
+  - Артефакты `0.9.11` в `releases\`:
+    - `AppRoute-0.9.11-win-x64.msi` (`4.12 MB`, `SHA-256: 641F0EB7D865CF9D869861509FDFC070769D493BDBF60123D82855124E200CF9`)
+    - `AppRoute-0.9.11-win-x64.zip` (`3.12 MB`, `SHA-256: B38069FD39DA3E854EDFE7999030A7FFC08D42017FBC279DB25176134EBA648F`)
+- Точка возобновления: релиз `0.9.11` собран, проверен в `AppRoute-Lab`, запушен в `develop` и `main`.

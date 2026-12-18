@@ -6,7 +6,8 @@ namespace AppRoute.UI;
 
 public sealed record UiPreferencesState(
     Dictionary<Guid, Guid>? RulePreferredProxies = null,
-    string? LanScanPortsText = null);
+    string? LanScanPortsText = null,
+    string? ThemeMode = null);
 
 public static class UiPreferencesStore
 {

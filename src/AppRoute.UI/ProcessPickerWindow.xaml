@@ -7,8 +7,8 @@
         MinWidth="720"
         MinHeight="440"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgWindowBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgWindowBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 
     <DockPanel Margin="16">
@@ -33,7 +33,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="CountLabel" Grid.Column="0" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextMutedBrush}" />
+            <TextBlock x:Name="CountLabel" Grid.Column="0" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="Cancel" Width="98" Margin="0,0,8,0" IsCancel="True" />
                 <Button x:Name="SelectButton" Content="Add Selected" Width="136" Style="{StaticResource PrimaryButton}"
@@ -42,10 +42,10 @@
         </Grid>
 
         <!-- Running applications list -->
-        <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderCardBrush}" BorderThickness="1" CornerRadius="4">
+        <Border Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderCardBrush}" BorderThickness="1" CornerRadius="4">
             <ListView x:Name="ProcessList"
                       Background="Transparent"
-                      Foreground="{StaticResource TextPrimaryBrush}"
+                      Foreground="{DynamicResource TextPrimaryBrush}"
                       BorderThickness="0"
                       SelectionMode="Extended"
                       MouseDoubleClick="ProcessList_MouseDoubleClick">
@@ -56,7 +56,7 @@
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,2">
                                         <Image Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>

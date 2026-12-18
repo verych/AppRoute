@@ -9,38 +9,38 @@
         MinWidth="1080"
         MinHeight="720"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgWindowBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgWindowBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 
     <DockPanel Margin="18,14,18,12">
         <!-- Hero Status Card (SVPN Style) -->
-        <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="18,14" CornerRadius="4" BorderThickness="1" Background="{StaticResource BgCardBrush}"
+        <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="18,14" CornerRadius="4" BorderThickness="1" Background="{DynamicResource BgCardBrush}"
                 ctrl:RichHint.Badge="STATUS"
                 ctrl:RichHint.Title="Live Protection Status"
                 ctrl:RichHint.Body="Shows the live state of AppRoute.Service, active policy generation, transport interception, and whether host-wide encrypted DNS is active."
                 ctrl:RichHint.Tip="Closing this window hides it to the system tray without interrupting proxy routing.">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding BadgeKind}" Value="Protected">
-                            <Setter Property="BorderBrush" Value="#189B6E" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource PillOkBorderBrush}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding BadgeKind}" Value="ProtectedWithDnsNotice">
-                            <Setter Property="BorderBrush" Value="#1D7FA8" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding BadgeKind}" Value="Applying">
-                            <Setter Property="BorderBrush" Value="#A57014" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource PillWarnBorderBrush}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding BadgeKind}" Value="Degraded">
-                            <Setter Property="BorderBrush" Value="#B45309" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentAmberBtnBrush}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding BadgeKind}" Value="FailClosed">
-                            <Setter Property="BorderBrush" Value="#9B2A30" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource PillFailBorderBrush}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding BadgeKind}" Value="RestartRequired">
-                            <Setter Property="BorderBrush" Value="#9B2A30" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource PillFailBorderBrush}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -57,25 +57,25 @@
                 <TextBlock Grid.Column="0" Text="●" FontSize="20" VerticalAlignment="Center" Margin="0,0,14,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding BadgeKind}" Value="Protected">
-                                    <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding BadgeKind}" Value="ProtectedWithDnsNotice">
-                                    <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding BadgeKind}" Value="Applying">
-                                    <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding BadgeKind}" Value="Degraded">
-                                    <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding BadgeKind}" Value="FailClosed">
-                                    <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding BadgeKind}" Value="RestartRequired">
-                                    <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -87,29 +87,29 @@
                     <TextBlock Text="{Binding BadgeTitle}" FontFamily="Consolas" FontSize="17" FontWeight="Bold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding BadgeKind}" Value="Protected">
-                                        <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding BadgeKind}" Value="ProtectedWithDnsNotice">
-                                        <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding BadgeKind}" Value="Applying">
-                                        <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding BadgeKind}" Value="Degraded">
-                                        <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding BadgeKind}" Value="FailClosed">
-                                        <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <TextBlock Text="{Binding BadgeDetail}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                    <TextBlock Text="{Binding CallerRoleText}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding BadgeDetail}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <TextBlock Text="{Binding CallerRoleText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextDimBrush}" Margin="0,2,0,0" />
                 </StackPanel>
 
                 <!-- Top Right Actions -->
@@ -128,9 +128,9 @@
                             <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsServiceRunning}" Value="True">
-                                        <Setter Property="Background" Value="#3A1820" />
-                                        <Setter Property="BorderBrush" Value="#993242" />
-                                        <Setter Property="Foreground" Value="#FCA5A5" />
+                                        <Setter Property="Background" Value="{DynamicResource DangerBtnBgBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBtnBorderBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerBtnFgBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -153,9 +153,72 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="{Binding ActivityNotice}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="AppRoute v0.9.10 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="16,0,0,0" />
+            <TextBlock Grid.Column="0" Text="{Binding ActivityNotice}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+
+            <!-- Compact 1-Click Theme Switcher Pill (Auto / Dark / Light) -->
+            <Border Grid.Column="1"
+                    Background="{DynamicResource BgCardBrush}"
+                    BorderBrush="{DynamicResource BorderCardBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="2"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    ctrl:RichHint.Badge="APPEARANCE"
+                    ctrl:RichHint.Title="UI Theme (Auto / Dark / Light)"
+                    ctrl:RichHint.Body="Switch instantly between Dark Obsidian, Light Crystal, or Auto (automatically follows your Windows 10/11 system theme in real time).">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Auto" Command="{Binding SetThemeAutoCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0" Margin="0,0,2,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsThemeAuto}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Dark" Command="{Binding SetThemeDarkCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0" Margin="0,0,2,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsThemeDark}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Light" Command="{Binding SetThemeLightCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsThemeLight}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Grid.Column="2" Text="AppRoute v0.9.11 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
         </Grid>
 
         <!-- Main Navigation Tabs -->
@@ -179,30 +242,30 @@
                     <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource HackerCard}">
                         <StackPanel>
                             <TextBlock Text="// SERVICE &amp; IPC" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding ServiceStateText}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding IsConnected, StringFormat='IPC Connected: {0}'}" FontFamily="Consolas" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding ServiceStateText}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding IsConnected, StringFormat='IPC Connected: {0}'}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource HackerCard}">
                         <StackPanel>
                             <TextBlock Text="// TUNNEL ENGINE &amp; DRIVER" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding DriverSummaryText}" FontFamily="Consolas" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="20" />
+                            <TextBlock Text="{Binding DriverSummaryText}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="20" />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource HackerCard}">
                         <StackPanel>
                             <TextBlock Text="// TRANSPORT PROTECTION" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding TransportText}" FontFamily="Consolas" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding TransportText}" FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource HackerCard}">
                         <StackPanel>
                             <TextBlock Text="// DNS &amp; BOOT GUARD" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding DnsSummaryText}" FontFamily="Consolas" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding BootSummaryText, StringFormat='Boot Guard: {0}'}" FontFamily="Consolas" FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding DnsSummaryText}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding BootSummaryText, StringFormat='Boot Guard: {0}'}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
 
@@ -220,10 +283,10 @@
                                 <Border DockPanel.Dock="Right" CornerRadius="3" Padding="9,2" HorizontalAlignment="Right">
                                     <Border.Style>
                                         <Style TargetType="Border">
-                                            <Setter Property="Background" Value="#1B2538" />
+                                            <Setter Property="Background" Value="{DynamicResource PillNeutralBgBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -231,10 +294,10 @@
                                     <TextBlock Text="{Binding CompanionStatusBadge}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -242,8 +305,8 @@
                                     </TextBlock>
                                 </Border>
                             </DockPanel>
-                            <TextBlock Grid.Row="2" Text="{Binding CompanionDetailText}" FontFamily="Consolas" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock Grid.Row="4" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}" FontSize="12" LineHeight="18">
+                            <TextBlock Grid.Row="2" Text="{Binding CompanionDetailText}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="4" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}" FontSize="12" LineHeight="18">
                                 AppRoute.UI controls AppRoute.Service over authenticated Named Pipes. Closing this window hides to tray and never interrupts background per-app routing or WFP fail-closed protection.
                             </TextBlock>
                         </Grid>
@@ -324,7 +387,7 @@
                                 <TextBox Grid.Column="1" Text="{Binding PreviewDestIp, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Grid.Column="2" Text="Port" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
                                 <TextBox Grid.Column="3" Text="{Binding PreviewDestPort, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Grid.Column="5" Text="{Binding PreviewSummary}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding PreviewSummary}" />
+                                <TextBlock Grid.Column="5" Text="{Binding PreviewSummary}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding PreviewSummary}" />
                             </Grid>
                         </Grid>
                     </Border>
@@ -340,16 +403,16 @@
                             ctrl:RichHint.Tip="Local proxy engines (StrangeVPN, xray, Nekoray) are automatically exempted so global Proxy or Block never loops or breaks proxied apps.">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="{StaticResource BgCardBrush}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
+                                <Setter Property="Background" Value="{DynamicResource BgCardBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
-                                        <Setter Property="Background" Value="#0D2620" />
-                                        <Setter Property="BorderBrush" Value="{StaticResource AccentGreenBorderBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource GlobalTunBgBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding GlobalRoute.IsBlockMode}" Value="True">
-                                        <Setter Property="Background" Value="#2C1318" />
-                                        <Setter Property="BorderBrush" Value="#B8323B" />
+                                        <Setter Property="Background" Value="{DynamicResource GlobalBlockBgBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource GlobalBlockBorderBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -372,16 +435,16 @@
                                     <Border CornerRadius="3" Padding="6,1.5" Margin="0,0,8,0" BorderThickness="1" VerticalAlignment="Center">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource AccentCyanBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{StaticResource AccentGreenBrush}" />
+                                                        <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding GlobalRoute.IsBlockMode}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource PillFailBgBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{StaticResource AccentRedSoftBrush}" />
+                                                        <Setter Property="Background" Value="{DynamicResource PillFailBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentRedSoftBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -389,13 +452,13 @@
                                         <TextBlock Text="ALL" FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding GlobalRoute.IsBlockMode}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -406,22 +469,22 @@
                                     <TextBlock Text="All Applications"
                                                FontSize="14"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                VerticalAlignment="Center" />
 
                                     <Border CornerRadius="3" Padding="7,1.5" Margin="9,0,0,0" BorderThickness="1" VerticalAlignment="Center">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                                        <Setter Property="BorderBrush" Value="#189B6E" />
+                                                        <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource PillOkBorderBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding GlobalRoute.IsBlockMode}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource PillFailBgBrush}" />
-                                                        <Setter Property="BorderBrush" Value="#9B2A30" />
+                                                        <Setter Property="Background" Value="{DynamicResource PillFailBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource PillFailBorderBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -429,13 +492,13 @@
                                         <TextBlock Text="{Binding GlobalRoute.GlobalModeBadgeText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding GlobalRoute.IsBlockMode}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -446,7 +509,7 @@
 
                                 <TextBlock Text="{Binding GlobalRoute.GlobalModeSubtitle}"
                                            FontSize="11.5"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding GlobalRoute.GlobalModeSubtitle}"
                                            Margin="0,4,0,0" />
@@ -459,8 +522,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource AccentGreenBtnBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource AccentGreenBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource AccentGreenBtnBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBrush}" />
                                                     <Setter Property="Foreground" Value="White" />
                                                     <Setter Property="FontWeight" Value="Bold" />
                                                 </DataTrigger>
@@ -473,8 +536,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding GlobalRoute.IsDirectMode}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource AccentCyanBtnBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource AccentCyanBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
                                                     <Setter Property="Foreground" Value="White" />
                                                     <Setter Property="FontWeight" Value="Bold" />
                                                 </DataTrigger>
@@ -487,8 +550,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding GlobalRoute.IsBlockMode}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource AccentRedBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource AccentRedSoftBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource AccentRedBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentRedSoftBrush}" />
                                                     <Setter Property="Foreground" Value="White" />
                                                     <Setter Property="FontWeight" Value="Bold" />
                                                 </DataTrigger>
@@ -514,13 +577,13 @@
                                             <TextBlock Text="●" FontSize="10" VerticalAlignment="Center" Margin="0,0,6,0">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding IsCompanionOffline}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -529,10 +592,10 @@
                                             <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsCompanionOffline}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -550,7 +613,7 @@
                                       VerticalAlignment="Center"
                                       FontFamily="Consolas"
                                       FontSize="11.5"
-                                      Foreground="{StaticResource TextMutedBrush}"
+                                      Foreground="{DynamicResource TextMutedBrush}"
                                       ctrl:RichHint.Badge="TRANSPORT"
                                       ctrl:RichHint.Title="Global UDP Tunneling"
                                       ctrl:RichHint.Body="When checked in Proxy mode, UDP traffic (QUIC, voice, DNS, games) from all unmatched apps is tunneled via SOCKS5 UDP ASSOCIATE. When unchecked, unmatched UDP is blocked (fail-closed)." />
@@ -572,7 +635,7 @@
                                             <Setter Property="Background" Value="Transparent" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding GlobalRoute.HasFallbacks}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -580,10 +643,10 @@
                                     <TextBlock Text="{Binding GlobalRoute.FallbackSummary}" FontFamily="Consolas" FontSize="11.5" TextTrimming="CharacterEllipsis">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding GlobalRoute.HasFallbacks}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                         <Setter Property="FontWeight" Value="Bold" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -601,7 +664,7 @@
                                         Margin="4,0,0,0"
                                         ToolTip="Select backup fallback proxies for All Applications">
                                     <Path Data="M 1,11 L 1.8,8.2 L 8.6,1.4 L 10.6,3.4 L 3.8,10.2 Z M 7.4,2.6 L 9.4,4.6"
-                                          Stroke="{StaticResource TextMutedBrush}"
+                                          Stroke="{DynamicResource TextMutedBrush}"
                                           StrokeThickness="1.25"
                                           StrokeLineJoin="Round"
                                           Width="12"
@@ -626,8 +689,8 @@
                             <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsBuiltInTestBench}" Value="True">
-                                        <Setter Property="Background" Value="#101B2E" />
-                                        <Setter Property="BorderBrush" Value="#254266" />
+                                        <Setter Property="Background" Value="{DynamicResource BgPinnedRowBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderPinnedRowBrush}" />
                                         <Setter Property="BorderThickness" Value="0,0,0,1" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -641,11 +704,11 @@
                                         <Grid VerticalAlignment="Center">
                                             <TextBlock Text="{Binding PriorityLabel}"
                                                        FontFamily="Consolas"
-                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
                                                        VerticalAlignment="Center"
                                                        Visibility="{Binding IsUserRule, Converter={StaticResource BoolToVis}}" />
-                                            <Border Background="{StaticResource PillBgBrush}"
-                                                    BorderBrush="{StaticResource AccentCyanBrush}"
+                                            <Border Background="{DynamicResource PillBgBrush}"
+                                                    BorderBrush="{DynamicResource AccentCyanBrush}"
                                                     BorderThickness="1"
                                                     CornerRadius="3"
                                                     Padding="6,2"
@@ -655,7 +718,7 @@
                                                     ctrl:RichHint.Title="Pinned Diagnostics Rule (#0)"
                                                     ctrl:RichHint.Body="Built-in non-removable rule for AppRouteTestApp.exe. Use it to verify any proxy, UDP, DNS, QUIC, and child-process inheritance live."
                                                     ctrl:RichHint.Tip="Pick any proxy in this row and click Test to run all 6 real network probes.">
-                                                <TextBlock Text="0" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource AccentCyanBrush}" />
+                                                <TextBlock Text="0" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" />
                                             </Border>
                                         </Grid>
                                     </DataTemplate>
@@ -675,8 +738,8 @@
                                                         Visibility="{Binding IsUserRule, Converter={StaticResource BoolToVis}}">
                                                 <Image Source="{Binding Icon}" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center" />
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
-                                                    <TextBlock Text="{Binding ExecutablePath}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource TextDimBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding ExecutablePath}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextDimBrush}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </StackPanel>
 
@@ -694,7 +757,7 @@
                                                         <TextBlock Text="AppRoute Test Bench"
                                                                    FontWeight="SemiBold"
                                                                    FontSize="13"
-                                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                                                    VerticalAlignment="Center" />
 
                                                         <!-- Compact Egress IP Pill -->
@@ -710,26 +773,26 @@
                                                                 ctrl:RichHint.Tip="Compare this IP between Direct and Proxy modes to confirm traffic exits through your chosen proxy.">
                                                             <Border.Style>
                                                                 <Style TargetType="Border">
-                                                                    <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
-                                                                    <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
+                                                                    <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding DataContext.TestBenchEgressState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Running">
-                                                                            <Setter Property="Background" Value="{StaticResource PillWarnBgBrush}" />
-                                                                            <Setter Property="BorderBrush" Value="#A57014" />
+                                                                            <Setter Property="Background" Value="{DynamicResource PillWarnBgBrush}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource PillWarnBorderBrush}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding DataContext.TestBenchEgressState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Ok">
-                                                                            <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                                                            <Setter Property="BorderBrush" Value="#189B6E" />
+                                                                            <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource PillOkBorderBrush}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding DataContext.TestBenchEgressState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Fail">
-                                                                            <Setter Property="Background" Value="{StaticResource PillFailBgBrush}" />
-                                                                            <Setter Property="BorderBrush" Value="#9B2A30" />
+                                                                            <Setter Property="Background" Value="{DynamicResource PillFailBgBrush}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource PillFailBorderBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </Border.Style>
                                                             <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="IP " FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                                                                <TextBlock Text="IP " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" />
                                                                 <TextBlock Text="{Binding DataContext.TestBenchEgressIp, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                            FontFamily="Consolas"
                                                                            FontSize="10.5"
@@ -737,16 +800,16 @@
                                                                            VerticalAlignment="Center">
                                                                     <TextBlock.Style>
                                                                         <Style TargetType="TextBlock">
-                                                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                                             <Style.Triggers>
                                                                                 <DataTrigger Binding="{Binding DataContext.TestBenchEgressState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Running">
-                                                                                    <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                                                                 </DataTrigger>
                                                                                 <DataTrigger Binding="{Binding DataContext.TestBenchEgressState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Ok">
-                                                                                    <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                                 </DataTrigger>
                                                                                 <DataTrigger Binding="{Binding DataContext.TestBenchEgressState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Fail">
-                                                                                    <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                                                                 </DataTrigger>
                                                                             </Style.Triggers>
                                                                         </Style>
@@ -776,20 +839,20 @@
                                                                         ToolTip="{Binding DetailTooltip}">
                                                                     <Border.Style>
                                                                         <Style TargetType="Border">
-                                                                            <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
-                                                                            <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
+                                                                            <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
                                                                             <Style.Triggers>
                                                                                 <DataTrigger Binding="{Binding State}" Value="Running">
-                                                                                    <Setter Property="Background" Value="{StaticResource PillWarnBgBrush}" />
-                                                                                    <Setter Property="BorderBrush" Value="#A57014" />
+                                                                                    <Setter Property="Background" Value="{DynamicResource PillWarnBgBrush}" />
+                                                                                    <Setter Property="BorderBrush" Value="{DynamicResource PillWarnBorderBrush}" />
                                                                                 </DataTrigger>
                                                                                 <DataTrigger Binding="{Binding State}" Value="Ok">
-                                                                                    <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                                                                    <Setter Property="BorderBrush" Value="#189B6E" />
+                                                                                    <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                                                    <Setter Property="BorderBrush" Value="{DynamicResource PillOkBorderBrush}" />
                                                                                 </DataTrigger>
                                                                                 <DataTrigger Binding="{Binding State}" Value="Fail">
-                                                                                    <Setter Property="Background" Value="{StaticResource PillFailBgBrush}" />
-                                                                                    <Setter Property="BorderBrush" Value="#9B2A30" />
+                                                                                    <Setter Property="Background" Value="{DynamicResource PillFailBgBrush}" />
+                                                                                    <Setter Property="BorderBrush" Value="{DynamicResource PillFailBorderBrush}" />
                                                                                 </DataTrigger>
                                                                             </Style.Triggers>
                                                                         </Style>
@@ -798,16 +861,16 @@
                                                                         <TextBlock Text="●" FontSize="8" VerticalAlignment="Center" Margin="0,0,3,0">
                                                                             <TextBlock.Style>
                                                                                 <Style TargetType="TextBlock">
-                                                                                    <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                                                     <Style.Triggers>
                                                                                         <DataTrigger Binding="{Binding State}" Value="Running">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                                                                         </DataTrigger>
                                                                                         <DataTrigger Binding="{Binding State}" Value="Ok">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                                         </DataTrigger>
                                                                                         <DataTrigger Binding="{Binding State}" Value="Fail">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                                                                         </DataTrigger>
                                                                                     </Style.Triggers>
                                                                                 </Style>
@@ -816,16 +879,16 @@
                                                                         <TextBlock Text="{Binding ShortLabel}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" VerticalAlignment="Center">
                                                                             <TextBlock.Style>
                                                                                 <Style TargetType="TextBlock">
-                                                                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                                                     <Style.Triggers>
                                                                                         <DataTrigger Binding="{Binding State}" Value="Running">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                                                                         </DataTrigger>
                                                                                         <DataTrigger Binding="{Binding State}" Value="Ok">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                                         </DataTrigger>
                                                                                         <DataTrigger Binding="{Binding State}" Value="Fail">
-                                                                                            <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                                                                         </DataTrigger>
                                                                                     </Style.Triggers>
                                                                                 </Style>
@@ -853,8 +916,8 @@
                                                             <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding DataContext.IsTestBenchRunning, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                                                                        <Setter Property="Background" Value="{StaticResource AccentAmberBtnBrush}" />
-                                                                        <Setter Property="BorderBrush" Value="{StaticResource AccentAmberBrush}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource AccentAmberBtnBrush}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentAmberBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -883,7 +946,7 @@
                                                             ctrl:RichHint.Title="Open Standalone Test Bench"
                                                             ctrl:RichHint.Body="Opens the full interactive AppRouteTestApp.exe window where you can customize URLs, run individual probes, and view detailed live logs.">
                                                         <Path Data="M 4,4 H 10 M 10,4 V 10 M 10,4 L 4,10 M 1,6 V 12 H 7"
-                                                              Stroke="{StaticResource AccentCyanBrush}"
+                                                              Stroke="{DynamicResource AccentCyanBrush}"
                                                               StrokeThickness="1.4"
                                                               StrokeStartLineCap="Round"
                                                               StrokeEndLineCap="Round"
@@ -913,8 +976,8 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsProxyMode}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource AccentGreenBtnBrush}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource AccentGreenBrush}" />
+                                                                <Setter Property="Background" Value="{DynamicResource AccentGreenBtnBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBrush}" />
                                                                 <Setter Property="Foreground" Value="White" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
@@ -927,8 +990,8 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsDirectMode}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource AccentCyanBtnBrush}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource AccentCyanBrush}" />
+                                                                <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
                                                                 <Setter Property="Foreground" Value="White" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
@@ -941,8 +1004,8 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsBlockMode}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource AccentRedBrush}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource AccentRedSoftBrush}" />
+                                                                <Setter Property="Background" Value="{DynamicResource AccentRedBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentRedSoftBrush}" />
                                                                 <Setter Property="Foreground" Value="White" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
@@ -974,13 +1037,13 @@
                                                         <TextBlock Text="●" FontSize="10" VerticalAlignment="Center" Margin="0,0,6,0">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
-                                                                    <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding IsCompanionOffline}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -989,10 +1052,10 @@
                                                         <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
-                                                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsCompanionOffline}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -1059,7 +1122,7 @@
                                                         <Setter Property="Background" Value="Transparent" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding HasDomainFilter}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
+                                                                <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1067,10 +1130,10 @@
                                                 <TextBlock Text="{Binding DomainsSummary}" FontFamily="Consolas" FontSize="11.5" TextTrimming="CharacterEllipsis">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding HasDomainFilter}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                                                     <Setter Property="FontWeight" Value="Bold" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -1088,7 +1151,7 @@
                                                     Margin="4,0,0,0"
                                                     ToolTip="Edit domain whitelist">
                                                 <Path Data="M 1,11 L 1.8,8.2 L 8.6,1.4 L 10.6,3.4 L 3.8,10.2 Z M 7.4,2.6 L 9.4,4.6"
-                                                      Stroke="{StaticResource TextMutedBrush}"
+                                                      Stroke="{DynamicResource TextMutedBrush}"
                                                       StrokeThickness="1.25"
                                                       StrokeLineJoin="Round"
                                                       Width="12"
@@ -1124,7 +1187,7 @@
                                                         <Setter Property="Background" Value="Transparent" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding HasFallbacks}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
+                                                                <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1132,10 +1195,10 @@
                                                 <TextBlock Text="{Binding FallbackSummary}" FontFamily="Consolas" FontSize="11.5" TextTrimming="CharacterEllipsis">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding HasFallbacks}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                     <Setter Property="FontWeight" Value="Bold" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -1154,7 +1217,7 @@
                                                     Margin="4,0,0,0"
                                                     ToolTip="Select backup fallback proxies">
                                                 <Path Data="M 1,11 L 1.8,8.2 L 8.6,1.4 L 10.6,3.4 L 3.8,10.2 Z M 7.4,2.6 L 9.4,4.6"
-                                                      Stroke="{StaticResource TextMutedBrush}"
+                                                      Stroke="{DynamicResource TextMutedBrush}"
                                                       StrokeThickness="1.25"
                                                       StrokeLineJoin="Round"
                                                       Width="12"
@@ -1194,11 +1257,11 @@
                             <Border CornerRadius="3"
                                     Padding="10,4"
                                     Margin="0,0,10,0"
-                                    Background="{StaticResource PillWarnBgBrush}"
-                                    BorderBrush="#A57014"
+                                    Background="{DynamicResource PillWarnBgBrush}"
+                                    BorderBrush="{DynamicResource PillWarnBorderBrush}"
                                     BorderThickness="1"
                                     Visibility="{Binding HasUnsavedPolicyChanges, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="● UNSAVED CHANGES" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentAmberBrush}" />
+                                <TextBlock Text="● UNSAVED CHANGES" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentAmberBrush}" />
                             </Border>
                             <Button Content="Apply Policy" Command="{Binding ApplyPolicyCommand}" Style="{StaticResource PrimaryButton}" Width="154"
                                     ctrl:RichHint.Badge="POLICY"
@@ -1234,10 +1297,10 @@
                                     <Border DockPanel.Dock="Right" CornerRadius="3" Padding="8,2" HorizontalAlignment="Right">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="#1B2538" />
+                                                <Setter Property="Background" Value="{DynamicResource PillNeutralBgBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
+                                                        <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -1245,10 +1308,10 @@
                                         <TextBlock Text="{Binding CompanionStatusBadge}" FontFamily="Consolas" FontSize="11" FontWeight="Bold">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -1277,7 +1340,7 @@
                                                Text="Select a proxy to edit or test on the right."
                                                FontFamily="Consolas"
                                                FontSize="11"
-                                               Foreground="{StaticResource TextDimBrush}"
+                                               Foreground="{DynamicResource TextDimBrush}"
                                                VerticalAlignment="Center"
                                                HorizontalAlignment="Right"
                                                TextTrimming="CharacterEllipsis"
@@ -1301,10 +1364,10 @@
                                                     <Border CornerRadius="3" Padding="6,2" HorizontalAlignment="Left">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="#1B2538" />
+                                                                <Setter Property="Background" Value="{DynamicResource PillNeutralBgBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                                        <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -1312,10 +1375,10 @@
                                                         <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
-                                                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -1348,12 +1411,12 @@
                                             Visibility="{Binding ShowExistingProxySaveBar, Converter={StaticResource BoolToVis}}">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                                <Setter Property="BorderBrush" Value="#189B6E" />
+                                                <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource PillOkBorderBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding HasUnsavedProxyChanges}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource PillWarnBgBrush}" />
-                                                        <Setter Property="BorderBrush" Value="#A57014" />
+                                                        <Setter Property="Background" Value="{DynamicResource PillWarnBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource PillWarnBorderBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -1361,10 +1424,10 @@
                                         <TextBlock Text="{Binding ProxySaveStateLabel}" FontFamily="Consolas" FontSize="11" FontWeight="Bold">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding HasUnsavedProxyChanges}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -1396,7 +1459,7 @@
                                                    Text="Changes to name, host, port, or options require Save &amp; Apply."
                                                    FontFamily="Consolas"
                                                    FontSize="11"
-                                                   Foreground="{StaticResource TextDimBrush}"
+                                                   Foreground="{DynamicResource TextDimBrush}"
                                                    VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis"
                                                    Margin="0,0,10,0" />
@@ -1422,12 +1485,12 @@
                                                 CornerRadius="4" Padding="10,7" Margin="0,0,0,10" BorderThickness="1">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="#1B2538" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource PillNeutralBgBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                            <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                                            <Setter Property="BorderBrush" Value="#189B6E" />
+                                                            <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource PillOkBorderBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -1435,11 +1498,11 @@
                                             <TextBlock FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                         <Setter Property="Text" Value="COMPANION LOCKED · StrangeVPN is offline. This route stays preserved and will re-activate automatically when StrangeVPN connects." />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                 <Setter Property="Text" Value="COMPANION LIVE · Auto-managed by StrangeVPN (read-only, cannot be deleted). Updates automatically when routes change." />
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -1549,20 +1612,20 @@
                                         <Border CornerRadius="4" Padding="12,8" BorderThickness="1">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="{StaticResource BgInputBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
+                                                    <Setter Property="Background" Value="{DynamicResource BgInputBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding ProxyTestState}" Value="Testing">
-                                                            <Setter Property="Background" Value="{StaticResource PillWarnBgBrush}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource AccentAmberBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource PillWarnBgBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentAmberBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding ProxyTestState}" Value="Ok">
-                                                            <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                                            <Setter Property="BorderBrush" Value="#189B6E" />
+                                                            <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource PillOkBorderBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding ProxyTestState}" Value="Fail">
-                                                            <Setter Property="Background" Value="{StaticResource PillFailBgBrush}" />
-                                                            <Setter Property="BorderBrush" Value="#9B2A30" />
+                                                            <Setter Property="Background" Value="{DynamicResource PillFailBgBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource PillFailBorderBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -1570,16 +1633,16 @@
                                             <TextBlock Text="{Binding ProxyTestSummary}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding ProxyTestState}" Value="Testing">
-                                                                <Setter Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding ProxyTestState}" Value="Ok">
-                                                                <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding ProxyTestState}" Value="Fail">
-                                                                <Setter Property="Foreground" Value="{StaticResource AccentRedSoftBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1627,7 +1690,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ProgressBar Grid.Column="0" Value="{Binding DiscoveryProgressPercent, Mode=OneWay}" Maximum="100" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding DiscoveryStatusText}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding DiscoveryStatusText}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </Grid>
 
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -1639,17 +1702,17 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Width="282" Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderCardBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,10,10">
+                                            <Border Width="282" Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderCardBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,10,10">
                                                 <StackPanel>
                                                     <DockPanel Margin="0,0,0,6">
                                                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                                                             <Border CornerRadius="3" Padding="7,2" Margin="0,0,6,0">
                                                                 <Border.Style>
                                                                     <Style TargetType="Border">
-                                                                        <Setter Property="Background" Value="{StaticResource PillBgBrush}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding ProtocolLabel}" Value="SOCKS5">
-                                                                                <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
+                                                                                <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
@@ -1657,25 +1720,25 @@
                                                                 <TextBlock Text="{Binding ProtocolLabel}" FontFamily="Consolas" FontWeight="Bold" FontSize="10.5">
                                                                     <TextBlock.Style>
                                                                         <Style TargetType="TextBlock">
-                                                                            <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                                                             <Style.Triggers>
                                                                                 <DataTrigger Binding="{Binding ProtocolLabel}" Value="SOCKS5">
-                                                                                    <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                                 </DataTrigger>
                                                                             </Style.Triggers>
                                                                         </Style>
                                                                     </TextBlock.Style>
                                                                 </TextBlock>
                                                             </Border>
-                                                            <Border CornerRadius="3" Padding="7,2" Background="#1D273B">
-                                                                <TextBlock Text="{Binding SourceLabel}" FontFamily="Consolas" FontWeight="Bold" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                                                            <Border CornerRadius="3" Padding="7,2" Background="{DynamicResource PillNeutralBgBrush}">
+                                                                <TextBlock Text="{Binding SourceLabel}" FontFamily="Consolas" FontWeight="Bold" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" />
                                                             </Border>
                                                         </StackPanel>
-                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LatencyLabel}" FontFamily="Consolas" Foreground="{StaticResource AccentGreenBrush}" FontWeight="Bold" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LatencyLabel}" FontFamily="Consolas" Foreground="{DynamicResource AccentGreenBrush}" FontWeight="Bold" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                                     </DockPanel>
 
-                                                    <TextBlock Text="{Binding EndpointText}" FontFamily="Consolas" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextPrimaryBrush}" />
-                                                    <TextBlock FontFamily="Consolas" Foreground="{StaticResource TextMutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,8">
+                                                    <TextBlock Text="{Binding EndpointText}" FontFamily="Consolas" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock FontFamily="Consolas" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,8">
                                                         <Run Text="{Binding OwnerLabel, Mode=OneWay}" />
                                                         <Run Text=" | " />
                                                         <Run Text="{Binding LastSeenLabel, Mode=OneWay}" />
@@ -1692,9 +1755,9 @@
                                                                 <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsAlreadyAdded}" Value="True">
-                                                                            <Setter Property="Background" Value="{StaticResource BgButtonBrush}" />
-                                                                            <Setter Property="BorderBrush" Value="{StaticResource BorderCardBrush}" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                            <Setter Property="Background" Value="{DynamicResource BgButtonBrush}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderCardBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -1722,7 +1785,7 @@
                             <StackPanel>
                                 <TextBlock Text="// ENCRYPTED DNS (DNS-OVER-HTTPS)" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
                                 <TextBlock Text="Optional host-wide DNS encryption. By default Windows uses your normal System DNS. Turn this on only if you want all DNS lookups on this PC encrypted over HTTPS through a proxy."
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            FontSize="12"
                                            LineHeight="18"
                                            TextWrapping="Wrap"
@@ -1737,7 +1800,7 @@
                                           ctrl:RichHint.Body="Starts an internal local DNS server on 127.0.0.1:53 inside AppRoute.Service and forwards queries over encrypted HTTPS through your selected proxy instead of plain-text ISP DNS."
                                           ctrl:RichHint.Tip="Safe to toggle on and off anytime. Click Restore System DNS if you ever want to immediately revert Windows network adapters." />
                                 <TextBlock Text="Turns on AppRoute's local encrypted resolver and tunnels DNS requests via HTTPS through your chosen proxy. Prevents your ISP or local network from seeing or tampering with DNS queries."
-                                           Foreground="{StaticResource TextDimBrush}"
+                                           Foreground="{DynamicResource TextDimBrush}"
                                            FontSize="11.5"
                                            LineHeight="16.5"
                                            TextWrapping="Wrap"
@@ -1771,7 +1834,7 @@
                                              ctrl:RichHint.Body="Direct IP address of the DoH server (for example, 9.9.9.9 for Quad9 or 1.1.1.1 for Cloudflare) so AppRoute can reach it without needing an unencrypted DNS lookup first." />
                                 </Grid>
                                 <TextBlock Text="Upstream DoH server details. Bootstrap IP lets AppRoute connect directly to the DoH server by IP without relying on system DNS."
-                                           Foreground="{StaticResource TextDimBrush}"
+                                           Foreground="{DynamicResource TextDimBrush}"
                                            FontSize="11.5"
                                            TextWrapping="Wrap"
                                            Margin="84,0,0,10" />
@@ -1794,7 +1857,7 @@
                                               ctrl:RichHint.Body="Selects which proxy tunnel AppRoute uses to reach the DoH server when Encrypted DNS is enabled." />
                                     <TextBlock Grid.Column="2"
                                                Text="Proxy tunnel used to forward encrypted DoH lookups."
-                                               Foreground="{StaticResource TextDimBrush}"
+                                               Foreground="{DynamicResource TextDimBrush}"
                                                FontSize="11.5"
                                                VerticalAlignment="Center"
                                                Margin="12,0,0,0" />
@@ -1810,7 +1873,7 @@
                                               ctrl:RichHint.Title="Redirect Windows Network Adapters"
                                               ctrl:RichHint.Body="Changes Windows adapter DNS settings to loopback (127.0.0.1 / ::1) so standard Windows DNS resolution goes through AppRoute's local DoH resolver. Original adapter settings are saved and restored automatically on disable." />
                                     <TextBlock Text="Automatically points Windows network adapters to AppRoute's local resolver so all apps use encrypted DoH. Your original adapter DNS settings are backed up and restored when you turn this off."
-                                               Foreground="{StaticResource TextDimBrush}"
+                                               Foreground="{DynamicResource TextDimBrush}"
                                                FontSize="11.5"
                                                LineHeight="16.5"
                                                TextWrapping="Wrap"
@@ -1822,7 +1885,7 @@
                                               ctrl:RichHint.Title="Block Direct External DNS (Ports 53 &amp; 853)"
                                               ctrl:RichHint.Body="Adds Windows Filtering Platform (WFP) firewall rules that block apps from sending unencrypted DNS (UDP/TCP 53) or DoT (TCP 853) directly to external servers, stopping DNS leaks from apps that ignore Windows DNS settings." />
                                     <TextBlock Text="Blocks programs from bypassing the local resolver via direct external port 53 (plain DNS) or port 853 (DoT). Recommended if you want strict DNS leak protection."
-                                               Foreground="{StaticResource TextDimBrush}"
+                                               Foreground="{DynamicResource TextDimBrush}"
                                                FontSize="11.5"
                                                LineHeight="16.5"
                                                TextWrapping="Wrap"
@@ -1847,7 +1910,7 @@
                             <StackPanel>
                                 <TextBlock Text="// SPLIT DNS SUFFIX RULES (LOCAL / CORPORATE EXCEPTIONS)" Style="{StaticResource SectionHeader}" Margin="0,0,0,5" />
                                 <TextBlock Text="Optional exceptions when Encrypted DNS is active: queries ending with a listed domain suffix (such as corp.local or lan) are sent directly to your local or corporate DNS server instead of DoH."
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            FontSize="11.5"
                                            LineHeight="16.5"
                                            TextWrapping="Wrap"
@@ -1886,8 +1949,8 @@
                         <Border Style="{StaticResource HackerCard}">
                             <StackPanel>
                                 <TextBlock Text="// DNS TELEMETRY" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
-                                <TextBlock Text="{Binding DnsStatsDetailText}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding DnsRestoreSummary}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding DnsStatsDetailText}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding DnsRestoreSummary}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1907,11 +1970,11 @@
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="// PROXIED FLOW ACTIVITY (TCP &amp; UDP)" Style="{StaticResource SectionHeader}" Margin="0,0,12,0" />
-                                <Border Background="{StaticResource PillBgBrush}" CornerRadius="3" Padding="9,3" VerticalAlignment="Center"
+                                <Border Background="{DynamicResource PillBgBrush}" CornerRadius="3" Padding="9,3" VerticalAlignment="Center"
                                         ctrl:RichHint.Badge="PERFORMANCE"
                                         ctrl:RichHint.Title="Bounded Ring-Buffer Activity Log"
                                         ctrl:RichHint.Body="Service keeps up to 1,000 recent closed flows plus live active flows (UI cap: 1,500 rows) and automatically discards oldest entries to prevent memory growth. Polling only runs while the Activity tab is open.">
-                                    <TextBlock Text="{Binding ActivityCountSummary}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource AccentCyanBrush}" />
+                                    <TextBlock Text="{Binding ActivityCountSummary}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" />
                                 </Border>
                             </StackPanel>
 
@@ -1931,7 +1994,7 @@
                                    Text="Shows active and recently completed proxied TCP/UDP flows (updates every 2s while this tab is open; capped at 1,000 recent closed entries so older rows disappear automatically)."
                                    FontFamily="Consolas"
                                    FontSize="11.5"
-                                   Foreground="{StaticResource TextDimBrush}"
+                                   Foreground="{DynamicResource TextDimBrush}"
                                    Margin="0,10,0,0" />
 
                         <DataGrid ItemsSource="{Binding ActiveConnections}"
@@ -1952,10 +2015,10 @@
                                             <Border CornerRadius="3" Padding="7,2" HorizontalAlignment="Left">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#1B2538" />
+                                                        <Setter Property="Background" Value="{DynamicResource PillNeutralBgBrush}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource PillOkBgBrush}" />
+                                                                <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1963,10 +2026,10 @@
                                                 <TextBlock Text="{Binding Status}" FontFamily="Consolas" FontSize="11" FontWeight="Bold">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -1983,10 +2046,10 @@
                                             <TextBlock Text="{Binding Protocol}" FontFamily="Consolas" FontSize="12" FontWeight="Bold">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding Protocol}" Value="UDP">
-                                                                <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -2001,7 +2064,7 @@
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
@@ -2010,7 +2073,7 @@
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
@@ -2020,7 +2083,7 @@
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
@@ -2028,7 +2091,7 @@
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
@@ -2036,7 +2099,7 @@
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
@@ -2048,8 +2111,65 @@
 
             <!-- 6. SETTINGS & BOOT -->
             <TabItem Header="SETTINGS">
-                <StackPanel>
-                    <Border Style="{StaticResource HackerCard}" Margin="0,0,0,14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- Appearance & Theme Card -->
+                        <Border Style="{StaticResource HackerCard}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="// APPEARANCE &amp; THEME" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
+                                <TextBlock Text="{Binding ThemeStatusSummary}"
+                                           FontFamily="Consolas"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           Margin="0,0,0,12" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Auto (System)" Command="{Binding SetThemeAutoCommand}" Width="146" Height="36" Margin="0,0,8,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsThemeAuto}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                                        <Setter Property="Foreground" Value="White" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="Dark (Obsidian)" Command="{Binding SetThemeDarkCommand}" Width="146" Height="36" Margin="0,0,8,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsThemeDark}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                                        <Setter Property="Foreground" Value="White" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="Light (Crystal)" Command="{Binding SetThemeLightCommand}" Width="146" Height="36">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsThemeLight}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                                        <Setter Property="Foreground" Value="White" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource HackerCard}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="// BOOT-TIME PROTECTION (GLOBAL BOOT GUARD)" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
                             <CheckBox Content="Enable GlobalBootGuard (blocks outbound IPv4/IPv6 before BFE startup, permitting loopback, DHCP, and NDP)"
@@ -2059,7 +2179,7 @@
                                       ctrl:RichHint.Body="Installs a boot-time WFP filter that blocks internet traffic during early Windows startup until AppRoute.Service is ready, preventing apps from leaking before routing initializes."
                                       ctrl:RichHint.Tip="Leave off unless you specifically require strict pre-boot leak blocking." />
                             <TextBlock Text="Prevents background applications from connecting directly to the internet during early Windows startup before AppRoute.Service starts."
-                                       Foreground="{StaticResource TextDimBrush}"
+                                       Foreground="{DynamicResource TextDimBrush}"
                                        FontSize="11.5"
                                        Margin="26,0,0,14" />
                             <Button Content="Apply Boot Guard Setting" Command="{Binding ApplyBootGuardCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Width="210" />
@@ -2069,7 +2189,7 @@
                     <Border Style="{StaticResource HackerCard}">
                         <StackPanel>
                             <TextBlock Text="// DIAGNOSTICS &amp; SERVICE LIFECYCLE" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="Diagnostics archive excludes DPAPI secrets and scrubs password fields." Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,14" />
+                            <TextBlock Text="Diagnostics archive excludes DPAPI secrets and scrubs password fields." Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,14" />
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="Export Diagnostics ZIP..." Click="ExportDiagnosticsButton_Click" Style="{StaticResource CyanButton}" Width="196" Margin="0,0,10,0"
                                         ctrl:RichHint.Badge="DIAGNOSTICS"
@@ -2077,9 +2197,10 @@
                                         ctrl:RichHint.Body="Creates a ZIP archive containing service status, sanitized policy, DNS telemetry, active flows, and recent AppRoute event logs with all passwords redacted." />
                                 <Button Content="Exit UI (Keep Service Running)" Click="ExitUiButton_Click" Width="220" />
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </DockPanel>

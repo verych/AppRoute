@@ -7,16 +7,16 @@
         MinWidth="760"
         MinHeight="480"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgWindowBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgWindowBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 
     <Window.Resources>
         <!-- Category Filter Chip RadioButton -->
         <Style x:Key="CategoryChipStyle" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-            <Setter Property="Background" Value="{StaticResource BgInputBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="Background" Value="{DynamicResource BgInputBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
             <Setter Property="FontFamily" Value="Segoe UI Semibold" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="Cursor" Value="Hand" />
@@ -34,13 +34,13 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentCyanBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PillBgBrush}" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentCyanBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource AccentCyanBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -57,8 +57,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <Border x:Name="CardBd"
-                                Background="{StaticResource BgCardBrush}"
-                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                Background="{DynamicResource BgCardBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
                                 Padding="9,7">
@@ -75,15 +75,15 @@
                                         Width="16"
                                         Height="16"
                                         CornerRadius="3"
-                                        Background="{StaticResource BgInputBrush}"
-                                        BorderBrush="{StaticResource BorderCardBrush}"
+                                        Background="{DynamicResource BgInputBrush}"
+                                        BorderBrush="{DynamicResource BorderCardBrush}"
                                         BorderThickness="1"
                                         VerticalAlignment="Center"
                                         Margin="0,0,8,0">
                                     <Grid>
                                         <Path x:Name="CheckMark"
                                               Data="M 3,8 L 6.5,11.5 L 13,4.5"
-                                              Stroke="#0B0F17"
+                                              Stroke="{DynamicResource CheckMarkStrokeBrush}"
                                               StrokeThickness="2.2"
                                               StrokeStartLineCap="Round"
                                               StrokeEndLineCap="Round"
@@ -93,7 +93,7 @@
                                                    Height="2.2"
                                                    RadiusX="1"
                                                    RadiusY="1"
-                                                   Fill="#0B0F17"
+                                                   Fill="{DynamicResource CheckMarkStrokeBrush}"
                                                    Visibility="Collapsed" />
                                     </Grid>
                                 </Border>
@@ -104,11 +104,11 @@
                                                Text="{Binding Name}"
                                                FontSize="12.5"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Description}"
                                                FontSize="10.5"
-                                               Foreground="{StaticResource TextDimBrush}"
+                                               Foreground="{DynamicResource TextDimBrush}"
                                                TextTrimming="CharacterEllipsis"
                                                Margin="0,1,0,0" />
                                 </StackPanel>
@@ -116,8 +116,8 @@
                                 <!-- Domain Count Badge -->
                                 <Border x:Name="CountPill"
                                         Grid.Column="2"
-                                        Background="{StaticResource BgInputBrush}"
-                                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        Background="{DynamicResource BgInputBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
                                         BorderThickness="1"
                                         CornerRadius="9"
                                         Padding="6,1"
@@ -127,32 +127,32 @@
                                                Text="{Binding DomainCountText}"
                                                FontFamily="Consolas"
                                                FontSize="10.5"
-                                               Foreground="{StaticResource TextMutedBrush}" />
+                                               Foreground="{DynamicResource TextMutedBrush}" />
                                 </Border>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="CardBd" Property="Background" Value="{StaticResource BgRowHoverBrush}" />
-                                <Setter TargetName="CardBd" Property="BorderBrush" Value="{StaticResource AccentCyanBrush}" />
+                                <Setter TargetName="CardBd" Property="Background" Value="{DynamicResource BgRowHoverBrush}" />
+                                <Setter TargetName="CardBd" Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="CardBd" Property="Background" Value="{StaticResource PillOkBgBrush}" />
-                                <Setter TargetName="CardBd" Property="BorderBrush" Value="{StaticResource AccentGreenBorderBrush}" />
-                                <Setter TargetName="BoxBd" Property="Background" Value="{StaticResource AccentGreenBrush}" />
-                                <Setter TargetName="BoxBd" Property="BorderBrush" Value="{StaticResource AccentGreenBrush}" />
+                                <Setter TargetName="CardBd" Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                <Setter TargetName="CardBd" Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
+                                <Setter TargetName="BoxBd" Property="Background" Value="{DynamicResource AccentGreenBrush}" />
+                                <Setter TargetName="BoxBd" Property="BorderBrush" Value="{DynamicResource AccentGreenBrush}" />
                                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="CountPill" Property="Background" Value="#0A271E" />
-                                <Setter TargetName="CountPill" Property="BorderBrush" Value="{StaticResource AccentGreenBorderBrush}" />
-                                <Setter TargetName="CountTxt" Property="Foreground" Value="{StaticResource AccentGreenBrush}" />
+                                <Setter TargetName="CountPill" Property="Background" Value="{DynamicResource PillOkInnerBgBrush}" />
+                                <Setter TargetName="CountPill" Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
+                                <Setter TargetName="CountTxt" Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="{x:Null}">
-                                <Setter TargetName="CardBd" Property="Background" Value="{StaticResource PillWarnBgBrush}" />
-                                <Setter TargetName="CardBd" Property="BorderBrush" Value="{StaticResource AccentAmberBrush}" />
-                                <Setter TargetName="BoxBd" Property="Background" Value="{StaticResource AccentAmberBrush}" />
-                                <Setter TargetName="BoxBd" Property="BorderBrush" Value="{StaticResource AccentAmberBrush}" />
+                                <Setter TargetName="CardBd" Property="Background" Value="{DynamicResource PillWarnBgBrush}" />
+                                <Setter TargetName="CardBd" Property="BorderBrush" Value="{DynamicResource AccentAmberBrush}" />
+                                <Setter TargetName="BoxBd" Property="Background" Value="{DynamicResource AccentAmberBrush}" />
+                                <Setter TargetName="BoxBd" Property="BorderBrush" Value="{DynamicResource AccentAmberBrush}" />
                                 <Setter TargetName="IndeterminateMark" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="CountTxt" Property="Foreground" Value="{StaticResource AccentAmberBrush}" />
+                                <Setter TargetName="CountTxt" Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -166,13 +166,13 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Expander">
-                        <Border Background="{StaticResource BgInputBrush}"
-                                BorderBrush="{StaticResource BorderCardBrush}"
+                        <Border Background="{DynamicResource BgInputBrush}"
+                                BorderBrush="{DynamicResource BorderCardBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4">
                             <StackPanel>
-                                <Border Background="{StaticResource BgCardBrush}"
-                                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                                <Border Background="{DynamicResource BgCardBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
                                         BorderThickness="0,0,0,1"
                                         CornerRadius="4,4,0,0"
                                         Padding="10,7">
@@ -205,7 +205,7 @@
                                                            Text="▾"
                                                            FontFamily="Consolas"
                                                            FontSize="13"
-                                                           Foreground="{StaticResource AccentCyanBrush}"
+                                                           Foreground="{DynamicResource AccentCyanBrush}"
                                                            Width="16"
                                                            VerticalAlignment="Center" />
                                                 <ContentPresenter Grid.Column="1"
@@ -241,7 +241,7 @@
         <Border DockPanel.Dock="Top" Style="{StaticResource HackerCard}" Padding="14,10" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock x:Name="HeaderTitle" Text="// DOMAIN FILTER (SNI WHITELIST)" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
-                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="17" Foreground="{StaticResource TextMutedBrush}">
+                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="17" Foreground="{DynamicResource TextMutedBrush}">
                     Leave empty to apply this rule to ALL traffic of the app. Check service presets on the left or add custom domains on the right to route ONLY those sites (via TLS SNI / HTTP Host).
                 </TextBlock>
             </StackPanel>
@@ -261,7 +261,7 @@
                        Margin="14,0"
                        FontFamily="Consolas"
                        FontSize="12"
-                       Foreground="{StaticResource TextMutedBrush}" />
+                       Foreground="{DynamicResource TextMutedBrush}" />
             <StackPanel Grid.Column="2" Orientation="Horizontal">
                 <Button Content="Cancel" Width="92" Margin="0,0,8,0" IsCancel="True" />
                 <Button Content="Save" Width="110" Style="{StaticResource PrimaryButton}" Click="SaveButton_Click" />
@@ -291,7 +291,7 @@
                                        Text="Catalog v2026.12.18 (Bundled)"
                                        FontFamily="Consolas"
                                        FontSize="10.5"
-                                       Foreground="{StaticResource TextDimBrush}"
+                                       Foreground="{DynamicResource TextDimBrush}"
                                        Margin="0,2,0,0" />
                         </StackPanel>
                         <Button x:Name="UpdatePresetsButton"
@@ -325,7 +325,7 @@
                                    Text="Search presets or domains (youtube, claude, телега, новости)..."
                                    FontFamily="Segoe UI"
                                    FontSize="12"
-                                   Foreground="{StaticResource TextDimBrush}"
+                                   Foreground="{DynamicResource TextDimBrush}"
                                    VerticalAlignment="Center"
                                    Margin="10,0,30,0"
                                    IsHitTestVisible="False" />
@@ -366,7 +366,7 @@
                                                                Text="{Binding Name}"
                                                                FontSize="12.5"
                                                                FontWeight="SemiBold"
-                                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                                VerticalAlignment="Center"
                                                                Margin="0,0,8,0" />
                                                     <Border Grid.Column="1"
@@ -419,7 +419,7 @@
                                    Text="No service presets match your filter."
                                    FontFamily="Consolas"
                                    FontSize="12"
-                                   Foreground="{StaticResource TextDimBrush}"
+                                   Foreground="{DynamicResource TextDimBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
                                    Visibility="Collapsed"
@@ -447,8 +447,8 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="// ACTIVE DOMAINS" Style="{StaticResource SectionHeader}" />
                         <Border Grid.Column="1"
-                                Background="{StaticResource PillBgBrush}"
-                                BorderBrush="{StaticResource BorderCardBrush}"
+                                Background="{DynamicResource PillBgBrush}"
+                                BorderBrush="{DynamicResource BorderCardBrush}"
                                 BorderThickness="1"
                                 CornerRadius="9"
                                 Padding="8,2">
@@ -456,7 +456,7 @@
                                        Text="0"
                                        FontFamily="Consolas"
                                        FontSize="11"
-                                       Foreground="{StaticResource AccentCyanBrush}" />
+                                       Foreground="{DynamicResource AccentCyanBrush}" />
                         </Border>
                     </Grid>
 
@@ -476,7 +476,7 @@
                                        Text="example.com, *.site.org"
                                        FontFamily="Consolas"
                                        FontSize="11.5"
-                                       Foreground="{StaticResource TextDimBrush}"
+                                       Foreground="{DynamicResource TextDimBrush}"
                                        VerticalAlignment="Center"
                                        Margin="10,0,8,0"
                                        IsHitTestVisible="False" />
@@ -494,7 +494,7 @@
                                DockPanel.Dock="Top"
                                FontFamily="Consolas"
                                FontSize="11"
-                               Foreground="{StaticResource AccentRedSoftBrush}"
+                               Foreground="{DynamicResource AccentRedSoftBrush}"
                                Margin="0,0,0,8"
                                Visibility="Collapsed"
                                TextWrapping="Wrap" />
@@ -510,22 +510,22 @@
                                    Text="Filter active domains..."
                                    FontFamily="Segoe UI"
                                    FontSize="11.5"
-                                   Foreground="{StaticResource TextDimBrush}"
+                                   Foreground="{DynamicResource TextDimBrush}"
                                    VerticalAlignment="Center"
                                    Margin="9,0,24,0"
                                    IsHitTestVisible="False" />
                     </Grid>
 
                     <!-- Virtualized Domain List -->
-                    <Border Background="{StaticResource BgInputBrush}"
-                            BorderBrush="{StaticResource BorderCardBrush}"
+                    <Border Background="{DynamicResource BgInputBrush}"
+                            BorderBrush="{DynamicResource BorderCardBrush}"
                             BorderThickness="1"
                             CornerRadius="4">
                         <Grid>
                             <ListBox x:Name="DomainsList"
                                      Background="Transparent"
                                      BorderThickness="0"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      VirtualizingPanel.IsVirtualizing="True"
                                      VirtualizingPanel.VirtualizationMode="Recycling"
@@ -547,8 +547,8 @@
                                 </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource BgCardBrush}"
-                                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        <Border Background="{DynamicResource BgCardBrush}"
+                                                BorderBrush="{DynamicResource BorderSubtleBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="3"
                                                 Padding="9,5">
@@ -561,7 +561,7 @@
                                                            Text="{Binding}"
                                                            FontFamily="Consolas"
                                                            FontSize="12"
-                                                           Foreground="{StaticResource AccentCyanBrush}"
+                                                           Foreground="{DynamicResource AccentCyanBrush}"
                                                            TextTrimming="CharacterEllipsis"
                                                            VerticalAlignment="Center" />
                                                 <Button Grid.Column="1"
@@ -587,7 +587,7 @@
                                        TextAlignment="Center"
                                        FontFamily="Consolas"
                                        FontSize="11.5"
-                                       Foreground="{StaticResource TextDimBrush}"
+                                       Foreground="{DynamicResource TextDimBrush}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
                                        IsHitTestVisible="False" />

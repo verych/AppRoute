@@ -7,8 +7,8 @@
         MinWidth="480"
         MinHeight="420"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgWindowBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgWindowBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI">
 
     <DockPanel Margin="16">
@@ -16,7 +16,7 @@
         <Border DockPanel.Dock="Top" Style="{StaticResource HackerCard}" Padding="14,12" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock x:Name="HeaderTitle" Text="// FALLBACK (BACKUP) PROXIES" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
-                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Foreground="{StaticResource TextMutedBrush}">
+                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="18" Foreground="{DynamicResource TextMutedBrush}">
                     Select backup proxies for automatic failover. If the primary proxy fails to connect or goes offline,
                     AppRoute automatically tries the checked fallback proxies in order (#1, #2, #3...).
                 </TextBlock>
@@ -25,8 +25,8 @@
 
         <!-- Primary Proxy Banner -->
         <Border DockPanel.Dock="Top"
-                Background="{StaticResource PillOkBgBrush}"
-                BorderBrush="#189B6E"
+                Background="{DynamicResource PillOkBgBrush}"
+                BorderBrush="{DynamicResource PillOkBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4"
                 Padding="12,8"
@@ -37,14 +37,14 @@
                            FontFamily="Consolas"
                            FontSize="11"
                            FontWeight="Bold"
-                           Foreground="{StaticResource AccentGreenBrush}"
+                           Foreground="{DynamicResource AccentGreenBrush}"
                            VerticalAlignment="Center"
                            Margin="0,0,10,0" />
                 <TextBlock x:Name="PrimaryProxyLabel"
                            FontFamily="Consolas"
                            FontSize="12.5"
                            FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" />
             </DockPanel>
@@ -68,7 +68,7 @@
                        HorizontalAlignment="Center"
                        FontFamily="Consolas"
                        FontSize="11.5"
-                       Foreground="{StaticResource TextMutedBrush}" />
+                       Foreground="{DynamicResource TextMutedBrush}" />
             <StackPanel Grid.Column="2" Orientation="Horizontal">
                 <Button Content="Cancel" Width="86" Margin="0,0,8,0" IsCancel="True" />
                 <Button Content="Save" Width="96" Style="{StaticResource PrimaryButton}" Click="SaveButton_Click" />
@@ -76,12 +76,12 @@
         </Grid>
 
         <!-- Available Proxies List -->
-        <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderCardBrush}" BorderThickness="1" CornerRadius="4">
+        <Border Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderCardBrush}" BorderThickness="1" CornerRadius="4">
             <Grid>
                 <ListBox x:Name="ProxiesList"
                          Background="Transparent"
                          BorderThickness="0"
-                         Foreground="{StaticResource TextPrimaryBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          SelectionChanged="ProxiesList_SelectionChanged"
                          Padding="4">
@@ -95,8 +95,8 @@
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Border x:Name="ItemBd"
-                                                Background="{StaticResource BgCardBrush}"
-                                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                Background="{DynamicResource BgCardBrush}"
+                                                BorderBrush="{DynamicResource BorderSubtleBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="3"
                                                 Padding="10,8">
@@ -104,11 +104,11 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="ItemBd" Property="Background" Value="{StaticResource BgRowHoverBrush}" />
+                                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource BgRowHoverBrush}" />
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="ItemBd" Property="Background" Value="{StaticResource BgRowSelectedBrush}" />
-                                                <Setter TargetName="ItemBd" Property="BorderBrush" Value="{StaticResource AccentCyanBrush}" />
+                                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource BgRowSelectedBrush}" />
+                                                <Setter TargetName="ItemBd" Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -137,37 +137,37 @@
                                         Padding="6,2"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Center"
-                                        Background="{StaticResource PillBgBrush}"
+                                        Background="{DynamicResource PillBgBrush}"
                                         Visibility="{Binding HasOrderBadge, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="{Binding OrderBadge}"
                                                FontFamily="Consolas"
                                                FontSize="11"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource AccentCyanBrush}" />
+                                               Foreground="{DynamicResource AccentCyanBrush}" />
                                 </Border>
 
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="6,0,8,0">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="●" FontSize="10" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{Binding DotBrush}" />
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </StackPanel>
                                     <TextBlock Text="{Binding EndpointDetail}"
                                                FontFamily="Consolas"
                                                FontSize="11"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                Margin="15,2,0,0" />
                                 </StackPanel>
 
                                 <Border Grid.Column="3"
                                         CornerRadius="3"
                                         Padding="7,2"
-                                        Background="#1B2538"
+                                        Background="{DynamicResource PillNeutralBgBrush}"
                                         VerticalAlignment="Center">
                                     <TextBlock Text="{Binding UdpBadge}"
                                                FontFamily="Consolas"
                                                FontSize="10.5"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource TextMutedBrush}" />
+                                               Foreground="{DynamicResource TextMutedBrush}" />
                                 </Border>
                             </Grid>
                         </DataTemplate>
@@ -178,7 +178,7 @@
                            Text="Add at least one more proxy on the Proxies tab to configure fallback failover."
                            FontFamily="Consolas"
                            FontSize="12"
-                           Foreground="{StaticResource TextDimBrush}"
+                           Foreground="{DynamicResource TextDimBrush}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            TextWrapping="Wrap"

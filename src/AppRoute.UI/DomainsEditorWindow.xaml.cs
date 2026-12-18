@@ -462,13 +462,6 @@ public partial class DomainsEditorWindow : Window
 
     private sealed class PresetCategoryVm : INotifyPropertyChanged
     {
-        private static readonly SolidColorBrush BgDefault = CreateFrozen("#0D121D");
-        private static readonly SolidColorBrush BorderDefault = CreateFrozen("#1C273D");
-        private static readonly SolidColorBrush FgDefault = CreateFrozen("#8EA0BA");
-        private static readonly SolidColorBrush BgActive = CreateFrozen("#0E3427");
-        private static readonly SolidColorBrush BorderActive = CreateFrozen("#22B583");
-        private static readonly SolidColorBrush FgActive = CreateFrozen("#00E59B");
-
         private readonly Action<string, bool> onExpandedChanged;
         private bool isExpanded;
         private int selectedCount;
@@ -505,9 +498,9 @@ public partial class DomainsEditorWindow : Window
         public bool AllVisibleSelected => Services.Count > 0 && selectedCount == Services.Count;
         public string SelectedCountText => $"{selectedCount} / {Services.Count}";
         public string BulkActionText => AllVisibleSelected ? "None" : "All";
-        public System.Windows.Media.Brush BadgeBackground => selectedCount > 0 ? BgActive : BgDefault;
-        public System.Windows.Media.Brush BadgeBorder => selectedCount > 0 ? BorderActive : BorderDefault;
-        public System.Windows.Media.Brush BadgeForeground => selectedCount > 0 ? FgActive : FgDefault;
+        public System.Windows.Media.Brush BadgeBackground => ResolveThemeBrush(selectedCount > 0 ? "PillOkBgBrush" : "BgInputBrush");
+        public System.Windows.Media.Brush BadgeBorder => ResolveThemeBrush(selectedCount > 0 ? "AccentGreenBorderBrush" : "BorderSubtleBrush");
+        public System.Windows.Media.Brush BadgeForeground => ResolveThemeBrush(selectedCount > 0 ? "AccentGreenBrush" : "TextMutedBrush");
 
         public void RefreshSelection(HashSet<string> domainSet)
         {
@@ -529,11 +522,8 @@ public partial class DomainsEditorWindow : Window
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
-        private static SolidColorBrush CreateFrozen(string hex)
-        {
-            var b = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
-            b.Freeze();
-            return b;
-        }
+        private static System.Windows.Media.Brush ResolveThemeBrush(string key) =>
+            System.Windows.Application.Current?.TryFindResource(key) as System.Windows.Media.Brush
+            ?? System.Windows.Media.Brushes.Transparent;
     }
 }

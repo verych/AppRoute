@@ -1,0 +1,77 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Nordic Crystal Light Palette -->
+    <SolidColorBrush x:Key="BgWindowBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="BgCardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BgInputBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="BgAltRowBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="BgHeaderBrush" Color="#E8EEF6" />
+    <SolidColorBrush x:Key="BgButtonBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BgButtonHoverBrush" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="BgButtonPressBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="BgTabHoverBrush" Color="#E6EEF8" />
+    <SolidColorBrush x:Key="BgRowHoverBrush" Color="#EDF5FE" />
+    <SolidColorBrush x:Key="BgRowSelectedBrush" Color="#DBEAFE" />
+    <SolidColorBrush x:Key="BgPinnedRowBrush" Color="#EEF6FF" />
+    <SolidColorBrush x:Key="BorderPinnedRowBrush" Color="#93C5FD" />
+    <SolidColorBrush x:Key="BorderCardBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="BorderListDividerBrush" Color="#E2E8F0" />
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#475569" />
+    <SolidColorBrush x:Key="TextDimBrush" Color="#64748B" />
+
+    <SolidColorBrush x:Key="AccentGreenBrush" Color="#059669" />
+    <SolidColorBrush x:Key="AccentGreenBtnBrush" Color="#059669" />
+    <SolidColorBrush x:Key="AccentGreenBtnHoverBrush" Color="#047857" />
+    <SolidColorBrush x:Key="AccentGreenBtnPressBrush" Color="#065F46" />
+    <SolidColorBrush x:Key="AccentGreenBorderBrush" Color="#10B981" />
+
+    <SolidColorBrush x:Key="AccentCyanBrush" Color="#0284C7" />
+    <SolidColorBrush x:Key="AccentCyanBtnBrush" Color="#0284C7" />
+    <SolidColorBrush x:Key="AccentCyanBtnHoverBrush" Color="#0369A1" />
+    <SolidColorBrush x:Key="AccentCyanBtnPressBrush" Color="#075985" />
+    <SolidColorBrush x:Key="AccentCyanBorderBrush" Color="#38BDF8" />
+
+    <SolidColorBrush x:Key="AccentAmberBrush" Color="#D97706" />
+    <SolidColorBrush x:Key="AccentAmberBtnBrush" Color="#D97706" />
+
+    <SolidColorBrush x:Key="AccentRedBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="AccentRedSoftBrush" Color="#DC2626" />
+
+    <SolidColorBrush x:Key="DangerBtnBgBrush" Color="#FEF2F2" />
+    <SolidColorBrush x:Key="DangerBtnBorderBrush" Color="#FCA5A5" />
+    <SolidColorBrush x:Key="DangerBtnFgBrush" Color="#B91C1C" />
+    <SolidColorBrush x:Key="DangerBtnHoverBgBrush" Color="#FEE2E2" />
+    <SolidColorBrush x:Key="DangerBtnHoverBorderBrush" Color="#EF4444" />
+    <SolidColorBrush x:Key="DangerBtnPressBgBrush" Color="#FECACA" />
+
+    <SolidColorBrush x:Key="PillBgBrush" Color="#E0F2FE" />
+    <SolidColorBrush x:Key="PillNeutralBgBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="PillOkBgBrush" Color="#DCFCE7" />
+    <SolidColorBrush x:Key="PillOkInnerBgBrush" Color="#BBF7D0" />
+    <SolidColorBrush x:Key="PillOkBorderBrush" Color="#34D399" />
+    <SolidColorBrush x:Key="PillWarnBgBrush" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="PillWarnBorderBrush" Color="#F59E0B" />
+    <SolidColorBrush x:Key="PillFailBgBrush" Color="#FEE2E2" />
+    <SolidColorBrush x:Key="PillFailBorderBrush" Color="#F87171" />
+
+    <SolidColorBrush x:Key="GlobalTunBgBrush" Color="#ECFDF5" />
+    <SolidColorBrush x:Key="GlobalBlockBgBrush" Color="#FEF2F2" />
+    <SolidColorBrush x:Key="GlobalBlockBorderBrush" Color="#EF4444" />
+
+    <SolidColorBrush x:Key="CheckMarkStrokeBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SelectionBgBrush" Color="#BAE6FD" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#94A3B8" />
+
+    <SolidColorBrush x:Key="RichHintBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="RichHintBorderBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="RichHintBodyBrush" Color="#334155" />
+    <SolidColorBrush x:Key="RichHintTipBrush" Color="#475569" />
+    <SolidColorBrush x:Key="RichHintDividerBrush" Color="#E2E8F0" />
+    <Color x:Key="RichHintStripeStartColor">#0284C7</Color>
+    <Color x:Key="RichHintStripeEndColor">#059669</Color>
+    <Color x:Key="RichHintShadowColor">#64748B</Color>
+</ResourceDictionary>

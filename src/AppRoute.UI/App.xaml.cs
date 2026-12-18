@@ -31,6 +31,9 @@ public partial class App : System.Windows.Application
 
         base.OnStartup(e);
 
+        var initialPrefs = UiPreferencesStore.LoadPreferences();
+        ThemeManager.Initialize(ThemeManager.ParsePreference(initialPrefs.ThemeMode));
+
         var args = e.Args;
         var startMinimized = args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
         var smokeIndex = Array.FindIndex(args, a => string.Equals(a, "--smoke-test", StringComparison.OrdinalIgnoreCase));
@@ -125,6 +128,7 @@ public partial class App : System.Windows.Application
     private void ExitUi()
     {
         allowWindowClose = true;
+        ThemeManager.Shutdown();
         mainViewModel?.CancelDiscovery();
         mainViewModel?.CancelTestBench();
         if (trayIcon is not null)

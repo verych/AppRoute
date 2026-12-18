@@ -276,6 +276,20 @@ public static class RichHint
         private void OnOwnerWindowEvent(object? sender, EventArgs e) => CloseImmediate();
         private void OnOwnerWindowSizeChanged(object sender, SizeChangedEventArgs e) => CloseImmediate();
 
+        private static System.Windows.Media.Brush ResolveBrush(string key, byte r, byte g, byte b)
+        {
+            if (System.Windows.Application.Current?.TryFindResource(key) is System.Windows.Media.Brush brush)
+                return brush;
+            return new SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        }
+
+        private static System.Windows.Media.Color ResolveColor(string key, byte r, byte g, byte b)
+        {
+            if (System.Windows.Application.Current?.TryFindResource(key) is System.Windows.Media.Color color)
+                return color;
+            return System.Windows.Media.Color.FromRgb(r, g, b);
+        }
+
         private static UIElement BuildPopupContent(
             string? title,
             string? body,
@@ -285,6 +299,7 @@ public static class RichHint
             out TranslateTransform translate)
         {
             translate = new TranslateTransform(0, 8);
+            var isDark = ThemeManager.IsDarkEffective;
 
             var stack = new StackPanel();
 
@@ -298,7 +313,7 @@ public static class RichHint
                     FontFamily = new System.Windows.Media.FontFamily("Consolas"),
                     FontSize = 10,
                     FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248)),
+                    Foreground = ResolveBrush("AccentCyanBrush", 56, 189, 248),
                     Margin = new Thickness(0, 0, 0, 3)
                 };
                 headerPanel.Children.Add(badgeText);
@@ -311,7 +326,7 @@ public static class RichHint
                     Text = title.Trim(),
                     FontFamily = new System.Windows.Media.FontFamily("Segoe UI Semibold"),
                     FontSize = 13,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(232, 240, 250)),
+                    Foreground = ResolveBrush("TextPrimaryBrush", 232, 240, 250),
                     TextWrapping = TextWrapping.Wrap
                 };
                 headerPanel.Children.Add(titleText);
@@ -326,7 +341,7 @@ public static class RichHint
                     FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
                     FontSize = 12,
                     LineHeight = 18,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(180, 198, 222)),
+                    Foreground = ResolveBrush("RichHintBodyBrush", 180, 198, 222),
                     TextWrapping = TextWrapping.Wrap
                 };
                 stack.Children.Add(bodyText);
@@ -337,7 +352,7 @@ public static class RichHint
                 var divider = new Border
                 {
                     Height = 1,
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 46, 72)),
+                    Background = ResolveBrush("RichHintDividerBrush", 32, 46, 72),
                     Margin = new Thickness(0, 8, 0, 7)
                 };
                 stack.Children.Add(divider);
@@ -349,7 +364,7 @@ public static class RichHint
                     FontFamily = new System.Windows.Media.FontFamily("Consolas"),
                     FontSize = 10.5,
                     FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 229, 155)),
+                    Foreground = ResolveBrush("AccentGreenBrush", 0, 229, 155),
                     VerticalAlignment = VerticalAlignment.Top,
                     Margin = new Thickness(0, 1, 4, 0)
                 };
@@ -360,7 +375,7 @@ public static class RichHint
                     FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
                     FontSize = 11.5,
                     LineHeight = 16.5,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 170, 198)),
+                    Foreground = ResolveBrush("RichHintTipBrush", 148, 170, 198),
                     TextWrapping = TextWrapping.Wrap
                 };
                 tipPanel.Children.Add(tipBadge);
@@ -368,7 +383,7 @@ public static class RichHint
                 stack.Children.Add(tipPanel);
             }
 
-            // Outer glowing card with top cyan accent stripe
+            // Outer glowing card with top accent stripe
             var innerGrid = new Grid();
             innerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2) });
             innerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -377,8 +392,8 @@ public static class RichHint
             {
                 CornerRadius = new CornerRadius(5, 5, 0, 0),
                 Background = new LinearGradientBrush(
-                    System.Windows.Media.Color.FromRgb(56, 189, 248),
-                    System.Windows.Media.Color.FromRgb(0, 229, 155),
+                    ResolveColor("RichHintStripeStartColor", 56, 189, 248),
+                    ResolveColor("RichHintStripeEndColor", 0, 229, 155),
                     0)
             };
             Grid.SetRow(topStripe, 0);
@@ -397,8 +412,8 @@ public static class RichHint
             {
                 MaxWidth = 350,
                 MinWidth = 220,
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(14, 21, 37)),
-                BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(46, 68, 104)),
+                Background = ResolveBrush("RichHintBgBrush", 14, 21, 37),
+                BorderBrush = ResolveBrush("RichHintBorderBrush", 46, 68, 104),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
                 Opacity = 0,
@@ -406,11 +421,11 @@ public static class RichHint
                 Child = innerGrid,
                 Effect = new DropShadowEffect
                 {
-                    BlurRadius = 18,
-                    ShadowDepth = 6,
+                    BlurRadius = isDark ? 18 : 20,
+                    ShadowDepth = isDark ? 6 : 5,
                     Direction = 270,
-                    Opacity = 0.65,
-                    Color = System.Windows.Media.Colors.Black
+                    Opacity = isDark ? 0.65 : 0.22,
+                    Color = ResolveColor("RichHintShadowColor", 0, 0, 0)
                 }
             };
 

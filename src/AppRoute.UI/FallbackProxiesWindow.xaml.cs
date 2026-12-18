@@ -87,11 +87,13 @@ public partial class FallbackProxiesWindow : Window
 
     private static FallbackChoiceItem CreateChoice(EditableProxyItem proxy, bool selected)
     {
-        System.Windows.Media.Brush dotBrush = proxy.IsCompanionOnline
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 229, 155))
+        var resKey = proxy.IsCompanionOnline
+            ? "AccentGreenBrush"
             : proxy.IsCompanionOffline
-                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139))
-                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
+                ? "TextDimBrush"
+                : "AccentCyanBrush";
+        var dotBrush = System.Windows.Application.Current?.TryFindResource(resKey) as System.Windows.Media.Brush
+            ?? new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
 
         return new FallbackChoiceItem
         {

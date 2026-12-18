@@ -799,6 +799,7 @@ public sealed class MainViewModel : ObservableObject
     private bool isServiceTransitioning;
     private string serviceTransitionText = "";
     private const string WindowsServiceName = "AppRouteLabService";
+    private AppThemePreference themePreference = AppThemePreference.Auto;
 
     public EditableRuleItem GlobalRoute { get; }
 
@@ -834,6 +835,10 @@ public sealed class MainViewModel : ObservableObject
 
         RefreshCommand = new AsyncRelayCommand(_ => RefreshAsync(includePolicySync: true, forceActivityRefresh: true));
         ToggleServiceCommand = new AsyncRelayCommand(_ => ToggleServiceAsync(), _ => !IsServiceTransitioning);
+        SetThemeAutoCommand = new RelayCommand(_ => SetThemePreference(AppThemePreference.Auto));
+        SetThemeDarkCommand = new RelayCommand(_ => SetThemePreference(AppThemePreference.Dark));
+        SetThemeLightCommand = new RelayCommand(_ => SetThemePreference(AppThemePreference.Light));
+        ThemeManager.ThemeChanged += _ => Dispatch(() => OnPropertyChanged(nameof(ThemeStatusSummary)));
         AddRuleCommand = new RelayCommand(_ => AddRule());
         AddSelectedProcessCommand = new RelayCommand(_ => AddSelectedProcess(), _ => SelectedRunningProcess is not null);
         MoveRuleUpCommand = new RelayCommand(_ => MoveRule(-1), _ => CanMoveSelectedRule(-1));
@@ -887,6 +892,39 @@ public sealed class MainViewModel : ObservableObject
 
     public AsyncRelayCommand RefreshCommand { get; }
     public AsyncRelayCommand ToggleServiceCommand { get; }
+    public RelayCommand SetThemeAutoCommand { get; }
+    public RelayCommand SetThemeDarkCommand { get; }
+    public RelayCommand SetThemeLightCommand { get; }
+
+    public AppThemePreference ThemePreference => themePreference;
+    public bool IsThemeAuto => themePreference == AppThemePreference.Auto;
+    public bool IsThemeDark => themePreference == AppThemePreference.Dark;
+    public bool IsThemeLight => themePreference == AppThemePreference.Light;
+
+    public string ThemeStatusSummary => themePreference switch
+    {
+        AppThemePreference.Dark => "Dark (Obsidian) theme active.",
+        AppThemePreference.Light => "Light (Crystal) theme active.",
+        _ => $"Following Windows system theme (currently {(ThemeManager.IsDarkEffective ? "Dark" : "Light")})."
+    };
+
+    public void SetThemePreference(AppThemePreference preference)
+    {
+        themePreference = preference;
+        ThemeManager.ApplyTheme(preference);
+        OnPropertyChanged(nameof(ThemePreference));
+        OnPropertyChanged(nameof(IsThemeAuto));
+        OnPropertyChanged(nameof(IsThemeDark));
+        OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(ThemeStatusSummary));
+        SaveUiPreferences();
+        ActivityNotice = preference switch
+        {
+            AppThemePreference.Light => "Theme switched to Light (Crystal).",
+            AppThemePreference.Dark => "Theme switched to Dark (Obsidian).",
+            _ => $"Theme set to Auto (Windows system: {(ThemeManager.IsDarkEffective ? "Dark" : "Light")})."
+        };
+    }
     public RelayCommand AddRuleCommand { get; }
     public RelayCommand AddSelectedProcessCommand { get; }
     public RelayCommand MoveRuleUpCommand { get; }
@@ -3622,6 +3660,12 @@ public sealed class MainViewModel : ObservableObject
         }
         if (!string.IsNullOrWhiteSpace(prefs.LanScanPortsText))
             lanScanPortsText = prefs.LanScanPortsText;
+        themePreference = ThemeManager.ParsePreference(prefs.ThemeMode);
+        OnPropertyChanged(nameof(ThemePreference));
+        OnPropertyChanged(nameof(IsThemeAuto));
+        OnPropertyChanged(nameof(IsThemeDark));
+        OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(ThemeStatusSummary));
 
         var cached = UiPreferencesStore.LoadDiscoveredProxies();
         foreach (var item in cached
@@ -3654,7 +3698,8 @@ public sealed class MainViewModel : ObservableObject
     private void SaveUiPreferences() =>
         UiPreferencesStore.SavePreferences(new UiPreferencesState(
             new Dictionary<Guid, Guid>(rulePreferredProxies),
-            lanScanPortsText));
+            lanScanPortsText,
+            themePreference.ToString()));
 
     private static void Dispatch(Action action)
     {
