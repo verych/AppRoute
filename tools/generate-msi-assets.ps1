@@ -1,6 +1,6 @@
 param(
     [string]$OutputDir = (Join-Path $PSScriptRoot '..\src\AppRoute.Installer\Assets'),
-    [string]$Version = '0.9.3'
+    [string]$Version = '1.0.0'
 )
 
 $ErrorActionPreference = 'Stop'

@@ -39,7 +39,24 @@ public enum PacketAction
     InjectRst = 2,
     ForwardUdp = 3,
     // Rewritten SYN of a new direct flow: inject it only after the upstream connect succeeds.
-    HoldSyn = 4
+    HoldSyn = 4,
+    ForwardIcmp = 5
+}
+
+public readonly struct IcmpForwardPacket(
+    bool isIpv6,
+    IPAddress destinationAddress,
+    byte ttl,
+    bool dontFragment,
+    int icmpOffset,
+    int icmpLength)
+{
+    public bool IsIpv6 { get; } = isIpv6;
+    public IPAddress DestinationAddress { get; } = destinationAddress;
+    public byte Ttl { get; } = ttl;
+    public bool DontFragment { get; } = dontFragment;
+    public int IcmpOffset { get; } = icmpOffset;
+    public int IcmpLength { get; } = icmpLength;
 }
 
 public readonly struct UdpForwardPacket(
@@ -74,8 +91,12 @@ public delegate (uint ProcessId, long CreationTime, PolicyDecision Decision) Pac
 
 public sealed class PacketNatEngine
 {
+    private const byte ProtoIcmp = 1;
     private const byte ProtoTcp = 6;
     private const byte ProtoUdp = 17;
+    private const byte ProtoIcmpV6 = 58;
+    private const byte IcmpV4EchoRequest = 8;
+    private const byte IcmpV6EchoRequest = 128;
     private const byte TcpFin = 0x01;
     private const byte TcpSyn = 0x02;
     private const byte TcpRst = 0x04;
@@ -188,17 +209,27 @@ public sealed class PacketNatEngine
         PacketPolicyEvaluator evaluatePolicy,
         Span<byte> rstBuffer,
         out int rstLength,
-        out UdpForwardPacket udpPacket)
+        out UdpForwardPacket udpPacket) =>
+        ProcessPacket(packet, evaluatePolicy, rstBuffer, out rstLength, out udpPacket, out _);
+
+    public PacketAction ProcessPacket(
+        Span<byte> packet,
+        PacketPolicyEvaluator evaluatePolicy,
+        Span<byte> rstBuffer,
+        out int rstLength,
+        out UdpForwardPacket udpPacket,
+        out IcmpForwardPacket icmpPacket)
     {
         rstLength = 0;
         udpPacket = default;
+        icmpPacket = default;
         if (packet.Length < 20) return PacketAction.Drop;
 
         var version = packet[0] >> 4;
         if (version == 4)
-            return ProcessIpv4(packet, evaluatePolicy, rstBuffer, out rstLength, out udpPacket);
+            return ProcessIpv4(packet, evaluatePolicy, rstBuffer, out rstLength, out udpPacket, out icmpPacket);
         if (version == 6)
-            return ProcessIpv6(packet, evaluatePolicy, rstBuffer, out rstLength, out udpPacket);
+            return ProcessIpv6(packet, evaluatePolicy, rstBuffer, out rstLength, out udpPacket, out icmpPacket);
         return PacketAction.Drop;
     }
 
@@ -207,10 +238,12 @@ public sealed class PacketNatEngine
         PacketPolicyEvaluator evaluatePolicy,
         Span<byte> rstBuffer,
         out int rstLength,
-        out UdpForwardPacket udpPacket)
+        out UdpForwardPacket udpPacket,
+        out IcmpForwardPacket icmpPacket)
     {
         rstLength = 0;
         udpPacket = default;
+        icmpPacket = default;
 
         var ihl = (packet[0] & 0x0F) * 4;
         if (ihl < 20 || ihl > packet.Length) return PacketAction.Drop;
@@ -356,6 +389,28 @@ public sealed class PacketNatEngine
             return PacketAction.ForwardUdp;
         }
 
+        if (proto == ProtoIcmp)
+        {
+            if (l4.Length < 8) return PacketAction.Drop;
+            if (!srcSpan.SequenceEqual(tunV4Bytes) || dstSpan.SequenceEqual(tunV4Bytes) || dstSpan.SequenceEqual(peerV4Bytes))
+                return PacketAction.Drop;
+            if (dstSpan[0] == 0 || dstSpan[0] == 127 || dstSpan[0] >= 224 ||
+                (dstSpan[0] == tunV4Bytes[0] && dstSpan[1] == tunV4Bytes[1] &&
+                 dstSpan[2] == tunV4Bytes[2] && (dstSpan[3] & 0xFC) == (tunV4Bytes[3] & 0xFC)))
+                return PacketAction.Drop;
+            if (l4[0] != IcmpV4EchoRequest || l4[1] != 0)
+                return PacketAction.Drop;
+
+            icmpPacket = new IcmpForwardPacket(
+                isIpv6: false,
+                destinationAddress: new IPAddress(dstSpan),
+                ttl: packet[8],
+                dontFragment: (fragField & 0x4000) != 0,
+                icmpOffset: ihl,
+                icmpLength: totalLen - ihl);
+            return PacketAction.ForwardIcmp;
+        }
+
         return PacketAction.Drop;
     }
 
@@ -364,10 +419,12 @@ public sealed class PacketNatEngine
         PacketPolicyEvaluator evaluatePolicy,
         Span<byte> rstBuffer,
         out int rstLength,
-        out UdpForwardPacket udpPacket)
+        out UdpForwardPacket udpPacket,
+        out IcmpForwardPacket icmpPacket)
     {
         rstLength = 0;
         udpPacket = default;
+        icmpPacket = default;
 
         if (packet.Length < 40) return PacketAction.Drop;
         var payloadLen = BinaryPrimitives.ReadUInt16BigEndian(packet.Slice(4, 2));
@@ -503,6 +560,26 @@ public sealed class PacketNatEngine
             return PacketAction.ForwardUdp;
         }
 
+        if (nextHeader == ProtoIcmpV6)
+        {
+            if (l4.Length < 8) return PacketAction.Drop;
+            if (!srcSpan.SequenceEqual(tunV6Bytes) || dstSpan.SequenceEqual(tunV6Bytes) || dstSpan.SequenceEqual(peerV6Bytes))
+                return PacketAction.Drop;
+            if (dstSpan[0] == 0xFF || (dstSpan[0] == 0xFE && (dstSpan[1] & 0xC0) == 0x80))
+                return PacketAction.Drop;
+            if (l4[0] != IcmpV6EchoRequest || l4[1] != 0)
+                return PacketAction.Drop;
+
+            icmpPacket = new IcmpForwardPacket(
+                isIpv6: true,
+                destinationAddress: new IPAddress(dstSpan),
+                ttl: packet[7],
+                dontFragment: false,
+                icmpOffset: 40,
+                icmpLength: payloadLen);
+            return PacketAction.ForwardIcmp;
+        }
+
         return PacketAction.Drop;
     }
 
@@ -562,6 +639,87 @@ public sealed class PacketNatEngine
 
             var udpCsum = ComputeIpv6L4Checksum(output.Slice(8, 16), output.Slice(24, 16), ProtoUdp, output.Slice(40, udpLen));
             BinaryPrimitives.WriteUInt16BigEndian(output.Slice(46, 2), udpCsum == 0 ? (ushort)0xFFFF : udpCsum);
+            return totalLen;
+        }
+    }
+
+    public int BuildIcmpReplyPacket(
+        bool isIpv6,
+        IPAddress remoteSource,
+        byte ttl,
+        ReadOnlySpan<byte> icmpPayload,
+        Span<byte> output)
+    {
+        if (icmpPayload.Length < 8) return 0;
+
+        if (!isIpv6)
+        {
+            var totalLen = 20 + icmpPayload.Length;
+            if (totalLen > output.Length || totalLen > 65535) return 0;
+
+            output.Slice(0, 20).Clear();
+            output[0] = 0x45;
+            BinaryPrimitives.WriteUInt16BigEndian(output.Slice(2, 2), (ushort)totalLen);
+            BinaryPrimitives.WriteUInt16BigEndian(output.Slice(4, 2), unchecked(++ipv4IdCounter));
+            output[6] = 0x40; // Don't Fragment
+            output[8] = ttl > 0 ? ttl : (byte)64;
+            output[9] = ProtoIcmp;
+            remoteSource.GetAddressBytes().CopyTo(output.Slice(12, 4));
+            tunV4Bytes.CopyTo(output.Slice(16, 4));
+
+            var icmpOut = output.Slice(20, icmpPayload.Length);
+            icmpPayload.CopyTo(icmpOut);
+
+            // For ICMP error replies (Destination Unreachable / Time Exceeded), rewrite the quoted
+            // original IPv4 source address back to the tunnel IP so Windows tracert/ping correlates it.
+            if (icmpOut[0] is 3 or 11 && icmpOut.Length >= 28 && (icmpOut[8] >> 4) == 4)
+            {
+                var embIhl = (icmpOut[8] & 0x0F) * 4;
+                if (embIhl >= 20 && icmpOut.Length >= 8 + embIhl)
+                {
+                    var embIp = icmpOut.Slice(8, embIhl);
+                    tunV4Bytes.CopyTo(embIp.Slice(12, 4));
+                    embIp[10] = 0;
+                    embIp[11] = 0;
+                    var embCsum = ComputeChecksum(embIp);
+                    BinaryPrimitives.WriteUInt16BigEndian(embIp.Slice(10, 2), embCsum);
+                }
+            }
+
+            icmpOut[2] = 0;
+            icmpOut[3] = 0;
+            var icmpCsum = ComputeChecksum(icmpOut);
+            BinaryPrimitives.WriteUInt16BigEndian(icmpOut.Slice(2, 2), icmpCsum);
+
+            var ipCsum = ComputeChecksum(output.Slice(0, 20));
+            BinaryPrimitives.WriteUInt16BigEndian(output.Slice(10, 2), ipCsum);
+            return totalLen;
+        }
+        else
+        {
+            var totalLen = 40 + icmpPayload.Length;
+            if (totalLen > output.Length || icmpPayload.Length > 65535) return 0;
+
+            output.Slice(0, 40).Clear();
+            output[0] = 0x60;
+            BinaryPrimitives.WriteUInt16BigEndian(output.Slice(4, 2), (ushort)icmpPayload.Length);
+            output[6] = ProtoIcmpV6;
+            output[7] = ttl > 0 ? ttl : (byte)64;
+            remoteSource.GetAddressBytes().CopyTo(output.Slice(8, 16));
+            tunV6Bytes.CopyTo(output.Slice(24, 16));
+
+            var icmpOut = output.Slice(40, icmpPayload.Length);
+            icmpPayload.CopyTo(icmpOut);
+
+            if (icmpOut[0] is 1 or 3 && icmpOut.Length >= 48 && (icmpOut[8] >> 4) == 6)
+            {
+                tunV6Bytes.CopyTo(icmpOut.Slice(16, 16));
+            }
+
+            icmpOut[2] = 0;
+            icmpOut[3] = 0;
+            var icmpCsum = ComputeIpv6L4Checksum(output.Slice(8, 16), output.Slice(24, 16), ProtoIcmpV6, icmpOut);
+            BinaryPrimitives.WriteUInt16BigEndian(icmpOut.Slice(2, 2), icmpCsum);
             return totalLen;
         }
     }

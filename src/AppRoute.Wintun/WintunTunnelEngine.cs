@@ -1,9 +1,11 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Threading.Channels;
 using AppRoute.Contracts;
 using AppRoute.Core;
@@ -78,23 +80,68 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
 
     private sealed class UdpNatSession : IDisposable
     {
-        public UdpNatSession(bool isIpv6, ushort clientPort, Socket socket, uint boundIfIndex)
+        public UdpNatSession(bool isIpv6, ushort clientPort, Socket socket, uint boundIfIndex, string? processName, string? executablePath)
         {
             IsIpv6 = isIpv6;
             ClientPort = clientPort;
             Socket = socket;
             LastBoundIfIndex = boundIfIndex;
+            ProcessName = processName;
+            ExecutablePath = executablePath;
             LastActivityTicks = DateTime.UtcNow.Ticks;
         }
 
         public bool IsIpv6 { get; }
         public ushort ClientPort { get; }
         public Socket Socket { get; }
+        public string? ProcessName { get; }
+        public string? ExecutablePath { get; }
         public uint LastBoundIfIndex;
         public long LastActivityTicks;
 
         public void Dispose() => Socket.Dispose();
     }
+
+    private sealed class RouteTrafficBucket
+    {
+        public long BytesSent;
+        public long BytesReceived;
+        public long AllTimeBytesSent;
+        public long AllTimeBytesReceived;
+        public long TotalConnections;
+        public int ActiveFlows;
+    }
+
+    private sealed class AppTrafficBucket(string processName, string? executablePath)
+    {
+        public string ProcessName { get; } = processName;
+        public volatile string? ExecutablePath = executablePath;
+        public volatile string? LastRouteName;
+        public long BytesSent;
+        public long BytesReceived;
+        public long ProxiedBytes;
+        public long DirectBytes;
+        public long AllTimeBytesSent;
+        public long AllTimeBytesReceived;
+        public long AllTimeProxiedBytes;
+        public long AllTimeDirectBytes;
+        public int ActiveFlows;
+    }
+
+    private sealed record PersistedRouteTotals(string RouteKey, long TodaySent, long TodayReceived, long AllTimeSent, long AllTimeReceived);
+    private sealed record PersistedAppTotals(
+        string ProcessName,
+        string? ExecutablePath,
+        string? LastRouteName,
+        long TodaySent,
+        long TodayReceived,
+        long TodayProxied,
+        long TodayDirect,
+        long AllTimeSent,
+        long AllTimeReceived,
+        long AllTimeProxied,
+        long AllTimeDirect);
+    private sealed record PersistedTrafficTotals(string DateKey, PersistedRouteTotals[] Routes, PersistedAppTotals[] Apps);
 
     private sealed class ProxyUdpNatSession : IAsyncDisposable
     {
@@ -166,12 +213,20 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
     private readonly ConcurrentDictionary<(bool IsIpv6, ushort ClientPort), ProxyUdpNatSession> proxyUdpSessions = new();
     private readonly ConcurrentDictionary<(bool IsIpv6, ushort ClientPort), byte> proxyUdpOpening = new();
     private readonly ConcurrentDictionary<(bool IsIpv6, ushort LocalPort), UdpOwnerCacheEntry> udpOwnerCache = new();
+    private readonly RouteTrafficBucket directRouteTraffic = new();
+    private readonly ConcurrentDictionary<Guid, RouteTrafficBucket> proxyRouteTraffic = new();
+    private readonly ConcurrentDictionary<string, AppTrafficBucket> appTrafficBuckets = new(StringComparer.OrdinalIgnoreCase);
+    private const int MaxAppTrafficBuckets = 256;
+    private readonly object trafficDayRolloverLock = new();
+    private int currentTrafficDayKey = GetTodayKey();
     private readonly object routeRepairLock = new();
     private long nextUdpConnectionId = 0x4000_0000_0000_0000L;
 
     private const int MaxRecentConnections = 1000;
     private const int MaxUdpOwnerCacheEntries = 16384;
     private const int MaxQueuedUdpPackets = 4096;
+    private const int MaxQueuedIcmpPackets = 256;
+    private const int MaxConcurrentIcmpProbes = 32;
     private const long RelayErrorReportIntervalMs = 10_000;
     private static readonly long UdpOwnerCacheTtlTicks = TimeSpan.FromSeconds(2).Ticks;
     private static readonly long UdpNegativeCacheTtlTicks = TimeSpan.FromMilliseconds(250).Ticks;
@@ -206,6 +261,9 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
 
     private Channel<(UdpForwardPacket Packet, byte[] Payload)>? udpQueue;
     private Task? udpTask;
+    private Channel<(IcmpForwardPacket Packet, byte[] IcmpBytes)>? icmpQueue;
+    private Task? icmpTask;
+    private readonly SemaphoreSlim icmpConcurrency = new(MaxConcurrentIcmpProbes, MaxConcurrentIcmpProbes);
 
     private WintunLibrary? library;
     private WintunAdapter? adapter;
@@ -276,17 +334,379 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             recentConnections.TryDequeue(out _);
     }
 
-    private string? ResolveShortProcessName(uint pid)
+    private (string? ProcessName, string? ExecutablePath) ResolveProcessNameAndPath(uint pid)
     {
-        if (pid is 0 or 4) return null;
+        if (pid is 0 or 4) return (null, null);
         try
         {
             var info = processResolver.Resolve(pid);
-            if (!string.IsNullOrWhiteSpace(info?.Identity.ExecutablePath))
-                return Path.GetFileName(info.Identity.ExecutablePath);
+            var exe = info?.Identity.ExecutablePath;
+            if (!string.IsNullOrWhiteSpace(exe))
+                return (Path.GetFileName(exe), exe);
         }
         catch { }
-        return null;
+        return (null, null);
+    }
+
+    private string? ResolveShortProcessName(uint pid) => ResolveProcessNameAndPath(pid).ProcessName;
+
+    private AppTrafficBucket? GetOrAddAppBucket(string? processName, string? executablePath)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return null;
+        if (appTrafficBuckets.TryGetValue(processName, out var existing))
+        {
+            if (existing.ExecutablePath is null && !string.IsNullOrWhiteSpace(executablePath))
+                existing.ExecutablePath = executablePath;
+            return existing;
+        }
+        if (appTrafficBuckets.Count >= MaxAppTrafficBuckets)
+        {
+            var victim = appTrafficBuckets
+                .Where(static kv => Volatile.Read(ref kv.Value.ActiveFlows) <= 0)
+                .OrderBy(static kv => Interlocked.Read(ref kv.Value.BytesSent) + Interlocked.Read(ref kv.Value.BytesReceived))
+                .FirstOrDefault();
+            if (!string.IsNullOrEmpty(victim.Key))
+                appTrafficBuckets.TryRemove(victim.Key, out _);
+        }
+        return appTrafficBuckets.GetOrAdd(processName, static (k, path) => new AppTrafficBucket(k, path), executablePath);
+    }
+
+    private static int GetTodayKey()
+    {
+        var now = DateTime.Now;
+        return now.Year * 10000 + now.Month * 100 + now.Day;
+    }
+
+    private void EnsureTrafficDayCurrent()
+    {
+        var today = GetTodayKey();
+        if (Volatile.Read(ref currentTrafficDayKey) == today) return;
+        lock (trafficDayRolloverLock)
+        {
+            if (currentTrafficDayKey == today) return;
+            currentTrafficDayKey = today;
+            Interlocked.Exchange(ref directRouteTraffic.BytesSent, 0);
+            Interlocked.Exchange(ref directRouteTraffic.BytesReceived, 0);
+            foreach (var kv in proxyRouteTraffic)
+            {
+                Interlocked.Exchange(ref kv.Value.BytesSent, 0);
+                Interlocked.Exchange(ref kv.Value.BytesReceived, 0);
+            }
+            foreach (var kv in appTrafficBuckets)
+            {
+                Interlocked.Exchange(ref kv.Value.BytesSent, 0);
+                Interlocked.Exchange(ref kv.Value.BytesReceived, 0);
+                Interlocked.Exchange(ref kv.Value.ProxiedBytes, 0);
+                Interlocked.Exchange(ref kv.Value.DirectBytes, 0);
+            }
+        }
+    }
+
+    private void RecordProxyBytes(Guid proxyId, AppTrafficBucket? appBucket, long sent, long received)
+    {
+        EnsureTrafficDayCurrent();
+        var bucket = proxyRouteTraffic.GetOrAdd(proxyId, static _ => new RouteTrafficBucket());
+        if (sent > 0)
+        {
+            Interlocked.Add(ref bucket.BytesSent, sent);
+            Interlocked.Add(ref bucket.AllTimeBytesSent, sent);
+        }
+        if (received > 0)
+        {
+            Interlocked.Add(ref bucket.BytesReceived, received);
+            Interlocked.Add(ref bucket.AllTimeBytesReceived, received);
+        }
+        if (appBucket is not null)
+        {
+            var state = Volatile.Read(ref runtimeState);
+            if (state.Policy.Proxies.TryGetValue(proxyId, out var def))
+                appBucket.LastRouteName = def.Name;
+            if (sent > 0)
+            {
+                Interlocked.Add(ref appBucket.BytesSent, sent);
+                Interlocked.Add(ref appBucket.AllTimeBytesSent, sent);
+            }
+            if (received > 0)
+            {
+                Interlocked.Add(ref appBucket.BytesReceived, received);
+                Interlocked.Add(ref appBucket.AllTimeBytesReceived, received);
+            }
+            var delta = sent + received;
+            if (delta > 0)
+            {
+                Interlocked.Add(ref appBucket.ProxiedBytes, delta);
+                Interlocked.Add(ref appBucket.AllTimeProxiedBytes, delta);
+            }
+        }
+    }
+
+    private void RecordDirectBytes(AppTrafficBucket? appBucket, long sent, long received)
+    {
+        EnsureTrafficDayCurrent();
+        if (sent > 0)
+        {
+            Interlocked.Add(ref directRouteTraffic.BytesSent, sent);
+            Interlocked.Add(ref directRouteTraffic.AllTimeBytesSent, sent);
+        }
+        if (received > 0)
+        {
+            Interlocked.Add(ref directRouteTraffic.BytesReceived, received);
+            Interlocked.Add(ref directRouteTraffic.AllTimeBytesReceived, received);
+        }
+        if (appBucket is not null)
+        {
+            if (string.IsNullOrEmpty(appBucket.LastRouteName))
+                appBucket.LastRouteName = "Direct";
+            if (sent > 0)
+            {
+                Interlocked.Add(ref appBucket.BytesSent, sent);
+                Interlocked.Add(ref appBucket.AllTimeBytesSent, sent);
+            }
+            if (received > 0)
+            {
+                Interlocked.Add(ref appBucket.BytesReceived, received);
+                Interlocked.Add(ref appBucket.AllTimeBytesReceived, received);
+            }
+            var delta = sent + received;
+            if (delta > 0)
+            {
+                Interlocked.Add(ref appBucket.DirectBytes, delta);
+                Interlocked.Add(ref appBucket.AllTimeDirectBytes, delta);
+            }
+        }
+    }
+
+    public TrafficSnapshotDto GetTrafficSnapshot()
+    {
+        EnsureTrafficDayCurrent();
+        var state = Volatile.Read(ref runtimeState);
+        var proxyNames = state.Policy.Proxies;
+
+        var directSent = Interlocked.Read(ref directRouteTraffic.BytesSent);
+        var directRecv = Interlocked.Read(ref directRouteTraffic.BytesReceived);
+        var directAllSent = Interlocked.Read(ref directRouteTraffic.AllTimeBytesSent);
+        var directAllRecv = Interlocked.Read(ref directRouteTraffic.AllTimeBytesReceived);
+        var directActive = Math.Max(0, Volatile.Read(ref directRouteTraffic.ActiveFlows)) + directUdpSessions.Count;
+        var directConns = Interlocked.Read(ref directRouteTraffic.TotalConnections);
+
+        var routes = new List<RouteTrafficDto>
+        {
+            new("DIRECT", "Direct", IsDirect: true, directSent, directRecv, directActive, directConns, directAllSent, directAllRecv)
+        };
+
+        long proxiedSent = 0;
+        long proxiedRecv = 0;
+        long proxiedAllSent = 0;
+        long proxiedAllRecv = 0;
+        var proxiedActiveTotal = 0;
+
+        foreach (var kv in proxyRouteTraffic)
+        {
+            var sent = Interlocked.Read(ref kv.Value.BytesSent);
+            var recv = Interlocked.Read(ref kv.Value.BytesReceived);
+            var allSent = Interlocked.Read(ref kv.Value.AllTimeBytesSent);
+            var allRecv = Interlocked.Read(ref kv.Value.AllTimeBytesReceived);
+            var active = Math.Max(0, Volatile.Read(ref kv.Value.ActiveFlows));
+            var conns = Interlocked.Read(ref kv.Value.TotalConnections);
+            proxiedSent += sent;
+            proxiedRecv += recv;
+            proxiedAllSent += allSent;
+            proxiedAllRecv += allRecv;
+            proxiedActiveTotal += active;
+
+            var name = proxyNames.TryGetValue(kv.Key, out var def) ? def.Name : kv.Key.ToString("D")[..8];
+            routes.Add(new RouteTrafficDto(kv.Key.ToString("D"), name, IsDirect: false, sent, recv, active, conns, allSent, allRecv));
+        }
+
+        foreach (var kv in proxyNames)
+        {
+            if (!proxyRouteTraffic.ContainsKey(kv.Key))
+                routes.Add(new RouteTrafficDto(kv.Key.ToString("D"), kv.Value.Name, IsDirect: false, 0, 0, 0, 0, 0, 0));
+        }
+
+        var orderedRoutes = routes
+            .OrderByDescending(static r => r.BytesSent + r.BytesReceived)
+            .ThenByDescending(static r => r.AllTimeBytesSent + r.AllTimeBytesReceived)
+            .ThenByDescending(static r => r.ActiveFlows)
+            .ThenBy(static r => r.IsDirect ? 0 : 1)
+            .ToArray();
+
+        var topApps = appTrafficBuckets.Values
+            .Select(static b => new AppTrafficDto(
+                b.ProcessName,
+                b.ExecutablePath,
+                Interlocked.Read(ref b.BytesSent),
+                Interlocked.Read(ref b.BytesReceived),
+                Interlocked.Read(ref b.ProxiedBytes),
+                Interlocked.Read(ref b.DirectBytes),
+                Math.Max(0, Volatile.Read(ref b.ActiveFlows)),
+                Interlocked.Read(ref b.AllTimeBytesSent),
+                Interlocked.Read(ref b.AllTimeBytesReceived),
+                Interlocked.Read(ref b.AllTimeProxiedBytes),
+                Interlocked.Read(ref b.AllTimeDirectBytes),
+                b.LastRouteName))
+            .Where(static a => a.BytesSent + a.BytesReceived > 0 || a.AllTimeBytesSent + a.AllTimeBytesReceived > 0 || a.ActiveFlows > 0)
+            .OrderByDescending(static a => a.BytesSent + a.BytesReceived)
+            .ThenByDescending(static a => a.AllTimeBytesSent + a.AllTimeBytesReceived)
+            .ThenByDescending(static a => a.ActiveFlows)
+            .Take(64)
+            .ToArray();
+
+        return new TrafficSnapshotDto(
+            DateTimeOffset.UtcNow,
+            TotalBytesSent: directSent + proxiedSent,
+            TotalBytesReceived: directRecv + proxiedRecv,
+            ProxiedBytesSent: proxiedSent,
+            ProxiedBytesReceived: proxiedRecv,
+            DirectBytesSent: directSent,
+            DirectBytesReceived: directRecv,
+            ActiveDirectFlows: directActive,
+            ActiveProxiedFlows: Math.Max(proxiedActiveTotal, managedConnections.Count + proxyUdpSessions.Count),
+            Routes: orderedRoutes,
+            TopApps: topApps,
+            AllTimeTotalSent: directAllSent + proxiedAllSent,
+            AllTimeTotalReceived: directAllRecv + proxiedAllRecv,
+            AllTimeProxiedBytes: proxiedAllSent + proxiedAllRecv,
+            AllTimeDirectBytes: directAllSent + directAllRecv);
+    }
+
+    public void LoadTrafficState(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return;
+        try
+        {
+            var data = JsonSerializer.Deserialize<PersistedTrafficTotals>(json);
+            if (data is null) return;
+            var todayStr = DateTime.Now.ToString("yyyy-MM-dd");
+            var isSameDay = string.Equals(data.DateKey, todayStr, StringComparison.Ordinal);
+
+            if (data.Routes is not null)
+            {
+                foreach (var r in data.Routes)
+                {
+                    if (string.Equals(r.RouteKey, "DIRECT", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Interlocked.Exchange(ref directRouteTraffic.AllTimeBytesSent, Math.Max(0, r.AllTimeSent));
+                        Interlocked.Exchange(ref directRouteTraffic.AllTimeBytesReceived, Math.Max(0, r.AllTimeReceived));
+                        if (isSameDay)
+                        {
+                            Interlocked.Exchange(ref directRouteTraffic.BytesSent, Math.Max(0, r.TodaySent));
+                            Interlocked.Exchange(ref directRouteTraffic.BytesReceived, Math.Max(0, r.TodayReceived));
+                        }
+                    }
+                    else if (Guid.TryParse(r.RouteKey, out var pid))
+                    {
+                        var b = proxyRouteTraffic.GetOrAdd(pid, static _ => new RouteTrafficBucket());
+                        Interlocked.Exchange(ref b.AllTimeBytesSent, Math.Max(0, r.AllTimeSent));
+                        Interlocked.Exchange(ref b.AllTimeBytesReceived, Math.Max(0, r.AllTimeReceived));
+                        if (isSameDay)
+                        {
+                            Interlocked.Exchange(ref b.BytesSent, Math.Max(0, r.TodaySent));
+                            Interlocked.Exchange(ref b.BytesReceived, Math.Max(0, r.TodayReceived));
+                        }
+                    }
+                }
+            }
+
+            if (data.Apps is not null)
+            {
+                foreach (var a in data.Apps.Take(128))
+                {
+                    if (string.IsNullOrWhiteSpace(a.ProcessName)) continue;
+                    var b = GetOrAddAppBucket(a.ProcessName, a.ExecutablePath);
+                    if (b is null) continue;
+                    b.LastRouteName = a.LastRouteName;
+                    Interlocked.Exchange(ref b.AllTimeBytesSent, Math.Max(0, a.AllTimeSent));
+                    Interlocked.Exchange(ref b.AllTimeBytesReceived, Math.Max(0, a.AllTimeReceived));
+                    Interlocked.Exchange(ref b.AllTimeProxiedBytes, Math.Max(0, a.AllTimeProxied));
+                    Interlocked.Exchange(ref b.AllTimeDirectBytes, Math.Max(0, a.AllTimeDirect));
+                    if (isSameDay)
+                    {
+                        Interlocked.Exchange(ref b.BytesSent, Math.Max(0, a.TodaySent));
+                        Interlocked.Exchange(ref b.BytesReceived, Math.Max(0, a.TodayReceived));
+                        Interlocked.Exchange(ref b.ProxiedBytes, Math.Max(0, a.TodayProxied));
+                        Interlocked.Exchange(ref b.DirectBytes, Math.Max(0, a.TodayDirect));
+                    }
+                }
+            }
+        }
+        catch { }
+    }
+
+    public string ExportTrafficStateJson()
+    {
+        EnsureTrafficDayCurrent();
+        var routeList = new List<PersistedRouteTotals>
+        {
+            new("DIRECT",
+                Interlocked.Read(ref directRouteTraffic.BytesSent),
+                Interlocked.Read(ref directRouteTraffic.BytesReceived),
+                Interlocked.Read(ref directRouteTraffic.AllTimeBytesSent),
+                Interlocked.Read(ref directRouteTraffic.AllTimeBytesReceived))
+        };
+        foreach (var kv in proxyRouteTraffic)
+        {
+            var allS = Interlocked.Read(ref kv.Value.AllTimeBytesSent);
+            var allR = Interlocked.Read(ref kv.Value.AllTimeBytesReceived);
+            if (allS + allR <= 0) continue;
+            routeList.Add(new PersistedRouteTotals(
+                kv.Key.ToString("D"),
+                Interlocked.Read(ref kv.Value.BytesSent),
+                Interlocked.Read(ref kv.Value.BytesReceived),
+                allS,
+                allR));
+        }
+
+        var appList = appTrafficBuckets.Values
+            .Select(static b => new PersistedAppTotals(
+                b.ProcessName,
+                b.ExecutablePath,
+                b.LastRouteName,
+                Interlocked.Read(ref b.BytesSent),
+                Interlocked.Read(ref b.BytesReceived),
+                Interlocked.Read(ref b.ProxiedBytes),
+                Interlocked.Read(ref b.DirectBytes),
+                Interlocked.Read(ref b.AllTimeBytesSent),
+                Interlocked.Read(ref b.AllTimeBytesReceived),
+                Interlocked.Read(ref b.AllTimeProxiedBytes),
+                Interlocked.Read(ref b.AllTimeDirectBytes)))
+            .Where(static a => a.AllTimeSent + a.AllTimeReceived > 0)
+            .OrderByDescending(static a => a.AllTimeSent + a.AllTimeReceived)
+            .Take(128)
+            .ToArray();
+
+        return JsonSerializer.Serialize(new PersistedTrafficTotals(
+            DateTime.Now.ToString("yyyy-MM-dd"),
+            routeList.ToArray(),
+            appList));
+    }
+
+    public void ResetTrafficStats()
+    {
+        Interlocked.Exchange(ref directRouteTraffic.BytesSent, 0);
+        Interlocked.Exchange(ref directRouteTraffic.BytesReceived, 0);
+        Interlocked.Exchange(ref directRouteTraffic.AllTimeBytesSent, 0);
+        Interlocked.Exchange(ref directRouteTraffic.AllTimeBytesReceived, 0);
+        Interlocked.Exchange(ref directRouteTraffic.TotalConnections, 0);
+        foreach (var kv in proxyRouteTraffic)
+        {
+            Interlocked.Exchange(ref kv.Value.BytesSent, 0);
+            Interlocked.Exchange(ref kv.Value.BytesReceived, 0);
+            Interlocked.Exchange(ref kv.Value.AllTimeBytesSent, 0);
+            Interlocked.Exchange(ref kv.Value.AllTimeBytesReceived, 0);
+            Interlocked.Exchange(ref kv.Value.TotalConnections, 0);
+        }
+        foreach (var kv in appTrafficBuckets)
+        {
+            Interlocked.Exchange(ref kv.Value.BytesSent, 0);
+            Interlocked.Exchange(ref kv.Value.BytesReceived, 0);
+            Interlocked.Exchange(ref kv.Value.ProxiedBytes, 0);
+            Interlocked.Exchange(ref kv.Value.DirectBytes, 0);
+            Interlocked.Exchange(ref kv.Value.AllTimeBytesSent, 0);
+            Interlocked.Exchange(ref kv.Value.AllTimeBytesReceived, 0);
+            Interlocked.Exchange(ref kv.Value.AllTimeProxiedBytes, 0);
+            Interlocked.Exchange(ref kv.Value.AllTimeDirectBytes, 0);
+        }
     }
 
     public ActiveConnectionDto[] GetActiveConnections()
@@ -451,6 +871,14 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             });
             udpTask = Task.Run(() => RunUdpForwardLoopAsync(udpQueue.Reader, ct));
 
+            icmpQueue = Channel.CreateBounded<(IcmpForwardPacket, byte[])>(new BoundedChannelOptions(MaxQueuedIcmpPackets)
+            {
+                SingleReader = true,
+                SingleWriter = true,
+                FullMode = BoundedChannelFullMode.DropWrite
+            });
+            icmpTask = Task.Run(() => RunIcmpForwardLoopAsync(icmpQueue.Reader, ct));
+
             packetLoopThread.Start();
 
             relayTask = RunRelayAcceptLoopAsync(ct);
@@ -502,14 +930,21 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
 
         dynamicGuard?.SyncTunnelPermits(AdapterLuid, proxyExePaths, udpAllowedExePaths);
         DisconnectStaleConnections(conn => !compiled.ContainsProxyRule(conn.RuleId, conn.ProxyId));
-        if (compiled.DefaultRouteAction == RouteAction.Block)
+        if (compiled.DefaultRouteAction is RouteAction.Block or RouteAction.Proxy)
         {
-            // Tear down existing direct flows from non-exempt processes when global Block (Kill Switch) activates.
+            // Tear down existing direct TCP/UDP flows from non-exempt processes when global Block (Kill Switch)
+            // or global Proxy (TUN) activates so browsers/apps immediately stop reusing old direct sockets.
             natEngine?.InvalidateFlows(flow =>
                 flow.Decision.Action is RouteAction.Direct or RouteAction.SystemDefault &&
                 flow.Decision.Reason != "LocalProxyBypass" &&
                 flow.Decision.Reason != "ExplicitRule" &&
                 flow.Decision.Reason != "InheritedRule");
+
+            foreach (var kv in directUdpSessions)
+            {
+                if (directUdpSessions.TryRemove(kv.Key, out var udp))
+                    try { udp.Dispose(); } catch { }
+            }
         }
     }
 
@@ -542,6 +977,11 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
         {
             try { await udpTask; } catch { }
         }
+        if (icmpTask is not null)
+        {
+            try { await icmpTask; } catch { }
+        }
+        icmpConcurrency.Dispose();
     }
 
     private void ConfigureTunnelAddresses(ulong luid)
@@ -646,6 +1086,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
 
         try { runCts?.Cancel(); } catch { }
         udpQueue?.Writer.TryComplete();
+        icmpQueue?.Writer.TryComplete();
         udpOwnerCache.Clear();
 
         if (routesAdded && adapter is not null)
@@ -753,7 +1194,8 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                     EvaluatePacketPolicy,
                     rstBuffer,
                     out var rstLen,
-                    out var udpFwd);
+                    out var udpFwd,
+                    out var icmpFwd);
 
                 switch (action)
                 {
@@ -773,6 +1215,12 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                         // Socket work for UDP runs on its own worker so TCP packets never queue behind it.
                         var payload = workBuffer.AsSpan(udpFwd.PayloadOffset, udpFwd.PayloadLength).ToArray();
                         udpQueue?.Writer.TryWrite((udpFwd, payload));
+                        break;
+
+                    case PacketAction.ForwardIcmp:
+                        // Forward ICMP Echo Requests (ping / tracert) asynchronously without stalling TCP/UDP.
+                        var icmpBytes = workBuffer.AsSpan(icmpFwd.IcmpOffset, icmpFwd.IcmpLength).ToArray();
+                        icmpQueue?.Writer.TryWrite((icmpFwd, icmpBytes));
                         break;
                 }
 
@@ -965,11 +1413,10 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             remotePort,
             protocol));
 
-        // If this process has domain-conditioned rules, defer TCP evaluation to HandleAcceptedTcpAsync
-        // (so we never attempt a direct pre-connect or prematurely apply the global fallback before reading
-        // TLS SNI / HTTP Host) and drop QUIC (UDP 443) so browsers cleanly fall back to TCP TLS 443.
-        if ((decision.Action != RouteAction.Proxy || decision.RuleId == CompiledPolicy.GlobalDefaultRuleId) &&
-            state.Policy.HasDomainRulesForProcess(proc.Identity, proc.VerifiedAncestors))
+        // If this process has domain-conditioned rules (IncludeOnly or Exclude), defer TCP evaluation to
+        // HandleAcceptedTcpAsync (so we always peek TLS SNI / HTTP Host before routing or pre-connecting)
+        // and drop QUIC (UDP 443) so browsers cleanly fall back to TCP TLS 443 where SNI inspection works.
+        if (state.Policy.HasDomainRulesForProcess(proc.Identity, proc.VerifiedAncestors))
         {
             if (protocol == TransportProtocol.Tcp)
             {
@@ -1210,11 +1657,26 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                 try
                 {
                     var sent = opened.SendDatagram(udp.DestinationAddress, udp.DestinationPort, payload);
-                    if (sent > 0) Interlocked.Add(ref wrapped.BytesSent, payload.Length);
+                    if (sent > 0)
+                    {
+                        Interlocked.Add(ref wrapped.BytesSent, payload.Length);
+                        var appBucket = GetOrAddAppBucket(wrapped.ProcessName, null);
+                        RecordProxyBytes(wrapped.ProxyId, appBucket, payload.Length, 0);
+                    }
                 }
                 catch { }
 
-                await RunProxyUdpReceiveLoopAsync(key, wrapped, ct);
+                var routeBucket = proxyRouteTraffic.GetOrAdd(wrapped.ProxyId, static _ => new RouteTrafficBucket());
+                Interlocked.Increment(ref routeBucket.TotalConnections);
+                Interlocked.Increment(ref routeBucket.ActiveFlows);
+                try
+                {
+                    await RunProxyUdpReceiveLoopAsync(key, wrapped, ct);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref routeBucket.ActiveFlows);
+                }
             }
             finally
             {
@@ -1253,6 +1715,8 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                 if (len > 0)
                 {
                     Interlocked.Add(ref natSession.BytesReceived, payload.Length);
+                    var appBucket = GetOrAddAppBucket(natSession.ProcessName, null);
+                    RecordProxyBytes(natSession.ProxyId, appBucket, 0, payload.Length);
                     activeSession.TrySendPacket(pktBuf.AsSpan(0, len));
                 }
             }
@@ -1286,7 +1750,8 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                     sock.Dispose();
                     return;
                 }
-                natSession = new UdpNatSession(udp.IsIpv6, udp.SourcePort, sock, boundIfIndex);
+                var (udpProcName, udpExePath) = ResolveProcessNameAndPath(udp.ProcessId);
+                natSession = new UdpNatSession(udp.IsIpv6, udp.SourcePort, sock, boundIfIndex, udpProcName, udpExePath);
                 if (!directUdpSessions.TryAdd(key, natSession))
                 {
                     natSession.Dispose();
@@ -1294,6 +1759,7 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                 }
                 else
                 {
+                    Interlocked.Increment(ref directRouteTraffic.TotalConnections);
                     _ = Task.Run(() => RunDirectUdpReceiveLoopAsync(key, natSession, ct), ct);
                 }
             }
@@ -1312,6 +1778,8 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                 return;
             natSession.LastBoundIfIndex = boundIfIndex;
             natSession.Socket.SendTo(payload, SocketFlags.None, new IPEndPoint(udp.DestinationAddress, udp.DestinationPort));
+            var appBucket = GetOrAddAppBucket(natSession.ProcessName, natSession.ExecutablePath);
+            RecordDirectBytes(appBucket, payload.Length, 0);
         }
         catch (SocketException) { }
         catch (ObjectDisposedException) { }
@@ -1344,7 +1812,11 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                     recvBuf.AsSpan(0, result.ReceivedBytes),
                     pktBuf);
                 if (len > 0)
+                {
+                    var appBucket = GetOrAddAppBucket(natSession.ProcessName, natSession.ExecutablePath);
+                    RecordDirectBytes(appBucket, 0, result.ReceivedBytes);
                     activeSession.TrySendPacket(pktBuf.AsSpan(0, len));
+                }
             }
         }
         catch (OperationCanceledException) { }
@@ -1355,6 +1827,241 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             if (directUdpSessions.TryRemove(key, out var removed))
                 removed.Dispose();
         }
+    }
+
+    private async Task RunIcmpForwardLoopAsync(
+        ChannelReader<(IcmpForwardPacket Packet, byte[] IcmpBytes)> reader,
+        CancellationToken ct)
+    {
+        try
+        {
+            await foreach (var (icmp, icmpBytes) in reader.ReadAllAsync(ct))
+            {
+                var state = Volatile.Read(ref runtimeState);
+                // SOCKS5 cannot tunnel ICMP. Forward directly via the physical NIC only when global routing is Direct
+                // so Global Proxy (TUN) and Global Block (Kill Switch) never leak the host's real IP via ping/tracert.
+                if (state.FailClosed ||
+                    state.Policy.DefaultRouteAction is not (RouteAction.Direct or RouteAction.SystemDefault))
+                {
+                    continue;
+                }
+
+                if (icmpBytes.Length < 8 || !icmpConcurrency.Wait(0))
+                    continue;
+
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await ForwardIcmpProbeAsync(icmp, icmpBytes, ct);
+                    }
+                    finally
+                    {
+                        try { icmpConcurrency.Release(); } catch (ObjectDisposedException) { }
+                    }
+                }, CancellationToken.None);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task ForwardIcmpProbeAsync(IcmpForwardPacket icmp, byte[] icmpBytes, CancellationToken ct)
+    {
+        var reqId = BinaryPrimitives.ReadUInt16BigEndian(icmpBytes.AsSpan(4, 2));
+        var reqSeq = BinaryPrimitives.ReadUInt16BigEndian(icmpBytes.AsSpan(6, 2));
+
+        var af = icmp.IsIpv6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
+        var proto = icmp.IsIpv6 ? ProtocolType.IcmpV6 : ProtocolType.Icmp;
+        using var sock = new Socket(af, SocketType.Raw, proto);
+        try
+        {
+            sock.Bind(new IPEndPoint(icmp.IsIpv6 ? IPAddress.IPv6Any : IPAddress.Any, 0));
+            uint boundIfIndex = 0;
+            if (!TryBindUpstreamSocket(sock, icmp.DestinationAddress, ref boundIfIndex))
+                return;
+
+            sock.Ttl = icmp.Ttl > 0 ? icmp.Ttl : (short)64;
+            if (!icmp.IsIpv6 && icmp.DontFragment)
+                sock.DontFragment = true;
+
+            using var probeCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            probeCts.CancelAfter(TimeSpan.FromSeconds(4));
+
+            await sock.SendToAsync(icmpBytes, SocketFlags.None, new IPEndPoint(icmp.DestinationAddress, 0), probeCts.Token);
+
+            var recvBuf = new byte[4096];
+            var outBuf = new byte[4096];
+            EndPoint anyRemote = new IPEndPoint(icmp.IsIpv6 ? IPAddress.IPv6Any : IPAddress.Any, 0);
+
+            while (!probeCts.IsCancellationRequested)
+            {
+                var res = await sock.ReceiveFromAsync(recvBuf, SocketFlags.None, anyRemote, probeCts.Token);
+                if (res.ReceivedBytes <= 0) continue;
+
+                var nat = natEngine;
+                var activeSession = session;
+                if (nat is null || activeSession is null) break;
+
+                if (!icmp.IsIpv6)
+                {
+                    if (!TryMatchIcmpV4Reply(
+                            recvBuf.AsSpan(0, res.ReceivedBytes),
+                            icmp.DestinationAddress,
+                            reqId,
+                            reqSeq,
+                            out var replySrc,
+                            out var replyTtl,
+                            out var icmpOffset,
+                            out var icmpLen))
+                    {
+                        continue;
+                    }
+
+                    var pktLen = nat.BuildIcmpReplyPacket(
+                        isIpv6: false,
+                        replySrc,
+                        replyTtl,
+                        recvBuf.AsSpan(icmpOffset, icmpLen),
+                        outBuf);
+                    if (pktLen > 0)
+                        activeSession.TrySendPacket(outBuf.AsSpan(0, pktLen));
+                    break;
+                }
+                else
+                {
+                    if (res.RemoteEndPoint is not IPEndPoint senderEp)
+                        continue;
+
+                    if (!TryMatchIcmpV6Reply(
+                            recvBuf.AsSpan(0, res.ReceivedBytes),
+                            senderEp.Address,
+                            icmp.DestinationAddress,
+                            reqId,
+                            reqSeq))
+                    {
+                        continue;
+                    }
+
+                    var pktLen = nat.BuildIcmpReplyPacket(
+                        isIpv6: true,
+                        senderEp.Address,
+                        ttl: 64,
+                        recvBuf.AsSpan(0, res.ReceivedBytes),
+                        outBuf);
+                    if (pktLen > 0)
+                        activeSession.TrySendPacket(outBuf.AsSpan(0, pktLen));
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+        catch (SocketException) { }
+    }
+
+    internal static bool TryMatchIcmpV4Reply(
+        ReadOnlySpan<byte> rawIpv4Packet,
+        IPAddress expectedTarget,
+        ushort requestId,
+        ushort requestSeq,
+        out IPAddress replySource,
+        out byte replyTtl,
+        out int icmpOffset,
+        out int icmpLength)
+    {
+        replySource = IPAddress.None;
+        replyTtl = 64;
+        icmpOffset = 0;
+        icmpLength = 0;
+
+        if (rawIpv4Packet.Length < 28 || (rawIpv4Packet[0] >> 4) != 4)
+            return false;
+
+        var ihl = (rawIpv4Packet[0] & 0x0F) * 4;
+        var totalLen = BinaryPrimitives.ReadUInt16BigEndian(rawIpv4Packet.Slice(2, 2));
+        if (ihl < 20 || totalLen < ihl + 8 || totalLen > rawIpv4Packet.Length || rawIpv4Packet[9] != 1)
+            return false;
+
+        var icmp = rawIpv4Packet.Slice(ihl, totalLen - ihl);
+        var type = icmp[0];
+
+        if (type == 0) // Echo Reply
+        {
+            var id = BinaryPrimitives.ReadUInt16BigEndian(icmp.Slice(4, 2));
+            var seq = BinaryPrimitives.ReadUInt16BigEndian(icmp.Slice(6, 2));
+            if (id != requestId || seq != requestSeq)
+                return false;
+
+            var src = new IPAddress(rawIpv4Packet.Slice(12, 4));
+            if (!src.Equals(expectedTarget))
+                return false;
+
+            replySource = src;
+            replyTtl = rawIpv4Packet[8];
+            icmpOffset = ihl;
+            icmpLength = icmp.Length;
+            return true;
+        }
+
+        if (type is 3 or 11 && icmp.Length >= 8 + 20 + 8 && (icmp[8] >> 4) == 4) // Dest Unreachable / Time Exceeded
+        {
+            var embIhl = (icmp[8] & 0x0F) * 4;
+            if (embIhl < 20 || icmp.Length < 8 + embIhl + 8 || icmp[8 + 9] != 1)
+                return false;
+
+            var embDst = new IPAddress(icmp.Slice(8 + 16, 4));
+            if (!embDst.Equals(expectedTarget))
+                return false;
+
+            var embIcmp = icmp.Slice(8 + embIhl, 8);
+            if (embIcmp[0] != 8) return false;
+            var embId = BinaryPrimitives.ReadUInt16BigEndian(embIcmp.Slice(4, 2));
+            var embSeq = BinaryPrimitives.ReadUInt16BigEndian(embIcmp.Slice(6, 2));
+            if (embId != requestId || embSeq != requestSeq)
+                return false;
+
+            replySource = new IPAddress(rawIpv4Packet.Slice(12, 4));
+            replyTtl = rawIpv4Packet[8];
+            icmpOffset = ihl;
+            icmpLength = icmp.Length;
+            return true;
+        }
+
+        return false;
+    }
+
+    internal static bool TryMatchIcmpV6Reply(
+        ReadOnlySpan<byte> rawIcmpV6,
+        IPAddress senderAddress,
+        IPAddress expectedTarget,
+        ushort requestId,
+        ushort requestSeq)
+    {
+        if (rawIcmpV6.Length < 8)
+            return false;
+
+        var type = rawIcmpV6[0];
+        if (type == 129) // ICMPv6 Echo Reply
+        {
+            var id = BinaryPrimitives.ReadUInt16BigEndian(rawIcmpV6.Slice(4, 2));
+            var seq = BinaryPrimitives.ReadUInt16BigEndian(rawIcmpV6.Slice(6, 2));
+            return id == requestId && seq == requestSeq && senderAddress.Equals(expectedTarget);
+        }
+
+        if (type is 1 or 3 && rawIcmpV6.Length >= 8 + 40 + 8 && (rawIcmpV6[8] >> 4) == 6 && rawIcmpV6[8 + 6] == 58)
+        {
+            var embDst = new IPAddress(rawIcmpV6.Slice(8 + 24, 16));
+            if (!embDst.Equals(expectedTarget))
+                return false;
+
+            var embIcmp = rawIcmpV6.Slice(8 + 40, 8);
+            if (embIcmp[0] != 128) return false;
+            var embId = BinaryPrimitives.ReadUInt16BigEndian(embIcmp.Slice(4, 2));
+            var embSeq = BinaryPrimitives.ReadUInt16BigEndian(embIcmp.Slice(6, 2));
+            return embId == requestId && embSeq == requestSeq;
+        }
+
+        return false;
     }
 
     private async Task RunRelayAcceptLoopAsync(CancellationToken ct)
@@ -1553,10 +2260,14 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                     ? upstreamSession
                     : throw new InvalidOperationException();
 
+                var (procName, exePath) = ResolveProcessNameAndPath(flow.ProcessId);
+                var appBucket = GetOrAddAppBucket(procName, exePath);
+                var routeBucket = proxyRouteTraffic.GetOrAdd(selectedProxy.Id, static _ => new RouteTrafficBucket());
+
                 var entry = new ManagedConnectionEntry(
                     flow.FlowId,
                     flow.ProcessId,
-                    ResolveShortProcessName(flow.ProcessId),
+                    procName,
                     decision.RuleId.Value,
                     selectedProxy.Id,
                     $"{destination.Host}:{destination.Port}",
@@ -1565,18 +2276,31 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                     connCts);
 
                 managedConnections[flow.FlowId] = entry;
+                Interlocked.Increment(ref routeBucket.TotalConnections);
+                Interlocked.Increment(ref routeBucket.ActiveFlows);
+                if (appBucket is not null) Interlocked.Increment(ref appBucket.ActiveFlows);
                 try
                 {
                     await RelayPump.RunAsync(
                         client,
                         connected,
                         connCts.Token,
-                        sent => Interlocked.Add(ref entry.BytesSent, sent),
-                        received => Interlocked.Add(ref entry.BytesReceived, received),
+                        sent =>
+                        {
+                            Interlocked.Add(ref entry.BytesSent, sent);
+                            RecordProxyBytes(selectedProxy.Id, appBucket, sent, 0);
+                        },
+                        received =>
+                        {
+                            Interlocked.Add(ref entry.BytesReceived, received);
+                            RecordProxyBytes(selectedProxy.Id, appBucket, 0, received);
+                        },
                         initialClientBytes);
                 }
                 finally
                 {
+                    Interlocked.Decrement(ref routeBucket.ActiveFlows);
+                    if (appBucket is not null) Interlocked.Decrement(ref appBucket.ActiveFlows);
                     if (managedConnections.TryRemove(flow.FlowId, out var finished))
                         RecordRecentConnection(finished.ToDto("Closed", DateTimeOffset.UtcNow));
                 }
@@ -1584,6 +2308,8 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             }
 
             // RouteAction.SystemDefault or RouteAction.Direct -> direct TCP bound to physical egress NIC.
+            var (directProcName, directExePath) = ResolveProcessNameAndPath(flow.ProcessId);
+            var directAppBucket = GetOrAddAppBucket(directProcName, directExePath);
             var targetIp = flow.OriginalDestination;
             var directSock = flow.TakePreconnectedSocket();
             var preconnected = directSock is not null;
@@ -1601,8 +2327,25 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
                     await directSock.ConnectAsync(new IPEndPoint(targetIp, flow.OriginalDestinationPort), connectTimeout.Token);
                 }
 
-                await using var directSession = new ProxySession(directSock, new NetworkStream(directSock, ownsSocket: false));
-                await RelayPump.RunAsync(client, directSession, ct, initialClientBytes: initialClientBytes);
+                Interlocked.Increment(ref directRouteTraffic.TotalConnections);
+                Interlocked.Increment(ref directRouteTraffic.ActiveFlows);
+                if (directAppBucket is not null) Interlocked.Increment(ref directAppBucket.ActiveFlows);
+                try
+                {
+                    await using var directSession = new ProxySession(directSock, new NetworkStream(directSock, ownsSocket: false));
+                    await RelayPump.RunAsync(
+                        client,
+                        directSession,
+                        ct,
+                        sent => RecordDirectBytes(directAppBucket, sent, 0),
+                        received => RecordDirectBytes(directAppBucket, 0, received),
+                        initialClientBytes: initialClientBytes);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref directRouteTraffic.ActiveFlows);
+                    if (directAppBucket is not null) Interlocked.Decrement(ref directAppBucket.ActiveFlows);
+                }
             }
             catch
             {

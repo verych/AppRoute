@@ -26,6 +26,11 @@ public partial class MainWindow : Window
         this.viewModel = viewModel;
         this.onExitUi = onExitUi;
         this.viewModel.CommitPendingUiEdits = CommitPendingInputs;
+        this.viewModel.SelectTabRequested = idx =>
+        {
+            if (MainTabControl is not null && idx >= 0 && idx < MainTabControl.Items.Count)
+                MainTabControl.SelectedIndex = idx;
+        };
         DataContext = viewModel;
 
         companionDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -133,9 +138,9 @@ public partial class MainWindow : Window
     private void EditRuleDomains_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: EditableRuleItem rule }) return;
-        var editor = new DomainsEditorWindow(rule.DisplayTitle, rule.GetDomainList()) { Owner = this };
+        var editor = new DomainsEditorWindow(rule.DisplayTitle, rule.GetDomainList(), rule.DomainFilterMode) { Owner = this };
         if (editor.ShowDialog() == true)
-            viewModel.UpdateRuleDomains(rule, editor.ResultDomains);
+            viewModel.UpdateRuleDomains(rule, editor.ResultDomains, editor.ResultMode);
     }
 
     private void EditRuleFallbacks_Click(object sender, RoutedEventArgs e)

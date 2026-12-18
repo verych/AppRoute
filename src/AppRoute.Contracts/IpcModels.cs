@@ -89,6 +89,48 @@ public sealed record IpcRequest(
     bool? GlobalBootGuard = null,
     ProxyDefinition? TestProxyDraft = null);
 
+public sealed record RouteTrafficDto(
+    string RouteKey,
+    string RouteName,
+    bool IsDirect,
+    long BytesSent,
+    long BytesReceived,
+    int ActiveFlows,
+    long TotalConnections,
+    long AllTimeBytesSent = 0,
+    long AllTimeBytesReceived = 0);
+
+public sealed record AppTrafficDto(
+    string ProcessName,
+    string? ExecutablePath,
+    long BytesSent,
+    long BytesReceived,
+    long ProxiedBytes,
+    long DirectBytes,
+    int ActiveFlows,
+    long AllTimeBytesSent = 0,
+    long AllTimeBytesReceived = 0,
+    long AllTimeProxiedBytes = 0,
+    long AllTimeDirectBytes = 0,
+    string? LastRouteName = null);
+
+public sealed record TrafficSnapshotDto(
+    DateTimeOffset CapturedUtc,
+    long TotalBytesSent,
+    long TotalBytesReceived,
+    long ProxiedBytesSent,
+    long ProxiedBytesReceived,
+    long DirectBytesSent,
+    long DirectBytesReceived,
+    int ActiveDirectFlows,
+    int ActiveProxiedFlows,
+    IReadOnlyList<RouteTrafficDto> Routes,
+    IReadOnlyList<AppTrafficDto> TopApps,
+    long AllTimeTotalSent = 0,
+    long AllTimeTotalReceived = 0,
+    long AllTimeProxiedBytes = 0,
+    long AllTimeDirectBytes = 0);
+
 public sealed record IpcResponse(
     int ProtocolVersion,
     bool Ok,
@@ -100,4 +142,6 @@ public sealed record IpcResponse(
     ProxyTestResultDto? ProxyTest = null,
     DnsStatsDto? DnsStats = null,
     DnsRestoreReport? DnsRestore = null,
-    IReadOnlyList<NetworkAdapterDto>? Adapters = null);
+    IReadOnlyList<NetworkAdapterDto>? Adapters = null,
+    DnsConfiguration? DnsConfig = null,
+    TrafficSnapshotDto? Traffic = null);

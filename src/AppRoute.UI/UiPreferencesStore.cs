@@ -7,10 +7,13 @@ namespace AppRoute.UI;
 public sealed record UiPreferencesState(
     Dictionary<Guid, Guid>? RulePreferredProxies = null,
     string? LanScanPortsText = null,
-    string? ThemeMode = null);
+    string? ThemeMode = null,
+    string? Language = null);
 
 public static class UiPreferencesStore
 {
+    private static readonly object SaveGate = new();
+
     private static string StoreDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AppRoute");
 
@@ -45,9 +48,14 @@ public static class UiPreferencesStore
     {
         try
         {
-            Directory.CreateDirectory(StoreDir);
-            var json = JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(PreferencesPath, json);
+            lock (SaveGate)
+            {
+                Directory.CreateDirectory(StoreDir);
+                var json = JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true });
+                var tmpPath = PreferencesPath + ".tmp";
+                File.WriteAllText(tmpPath, json);
+                File.Move(tmpPath, PreferencesPath, overwrite: true);
+            }
         }
         catch
         {

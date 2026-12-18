@@ -23,22 +23,27 @@
     <SolidColorBrush x:Key="TextDimBrush" Color="#64748B" />
 
     <SolidColorBrush x:Key="AccentGreenBrush" Color="#059669" />
-    <SolidColorBrush x:Key="AccentGreenBtnBrush" Color="#059669" />
-    <SolidColorBrush x:Key="AccentGreenBtnHoverBrush" Color="#047857" />
-    <SolidColorBrush x:Key="AccentGreenBtnPressBrush" Color="#065F46" />
-    <SolidColorBrush x:Key="AccentGreenBorderBrush" Color="#10B981" />
+    <SolidColorBrush x:Key="AccentGreenBtnBrush" Color="#D1FAE5" />
+    <SolidColorBrush x:Key="AccentGreenBtnHoverBrush" Color="#A7F3D0" />
+    <SolidColorBrush x:Key="AccentGreenBtnPressBrush" Color="#6EE7B7" />
+    <SolidColorBrush x:Key="AccentGreenBorderBrush" Color="#34D399" />
+    <SolidColorBrush x:Key="PrimaryBtnFgBrush" Color="#065F46" />
 
     <SolidColorBrush x:Key="AccentCyanBrush" Color="#0284C7" />
-    <SolidColorBrush x:Key="AccentCyanBtnBrush" Color="#0284C7" />
-    <SolidColorBrush x:Key="AccentCyanBtnHoverBrush" Color="#0369A1" />
-    <SolidColorBrush x:Key="AccentCyanBtnPressBrush" Color="#075985" />
+    <SolidColorBrush x:Key="AccentCyanBtnBrush" Color="#E0F2FE" />
+    <SolidColorBrush x:Key="AccentCyanBtnHoverBrush" Color="#BAE6FD" />
+    <SolidColorBrush x:Key="AccentCyanBtnPressBrush" Color="#7DD3FC" />
     <SolidColorBrush x:Key="AccentCyanBorderBrush" Color="#38BDF8" />
+    <SolidColorBrush x:Key="CyanBtnFgBrush" Color="#075985" />
 
     <SolidColorBrush x:Key="AccentAmberBrush" Color="#D97706" />
-    <SolidColorBrush x:Key="AccentAmberBtnBrush" Color="#D97706" />
+    <SolidColorBrush x:Key="AccentAmberBtnBrush" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="AmberBtnFgBrush" Color="#92400E" />
 
-    <SolidColorBrush x:Key="AccentRedBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="AccentRedBrush" Color="#FEE2E2" />
     <SolidColorBrush x:Key="AccentRedSoftBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="BlockBtnBorderBrush" Color="#F87171" />
+    <SolidColorBrush x:Key="BlockBtnFgBrush" Color="#991B1B" />
 
     <SolidColorBrush x:Key="DangerBtnBgBrush" Color="#FEF2F2" />
     <SolidColorBrush x:Key="DangerBtnBorderBrush" Color="#FCA5A5" />

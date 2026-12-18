@@ -155,6 +155,18 @@ public sealed class PolicyStore
             if (await apply.ExecuteNonQueryAsync(ct) != 1)
                 throw new InvalidOperationException("Pending policy changed during apply.");
         }
+        await using (var prune = connection.CreateCommand())
+        {
+            prune.Transaction = transaction;
+            prune.CommandText = """
+                DELETE FROM policies
+                WHERE state='Archived'
+                  AND generation NOT IN (
+                      SELECT generation FROM policies WHERE state='Archived' ORDER BY generation DESC LIMIT 50
+                  )
+                """;
+            await prune.ExecuteNonQueryAsync(ct);
+        }
         transaction.Commit();
     }
 

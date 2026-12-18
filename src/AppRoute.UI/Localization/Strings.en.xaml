@@ -1,0 +1,249 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Window & Top Header -->
+    <sys:String x:Key="LocWindowTitle">AppRoute // Proxy Manager</sys:String>
+    <sys:String x:Key="LocRefresh">Refresh</sys:String>
+    <sys:String x:Key="LocExitUiKeepService">Exit UI (Keep Service)</sys:String>
+    <sys:String x:Key="LocStopService">Stop Service</sys:String>
+    <sys:String x:Key="LocStartService">Start Service</sys:String>
+    <sys:String x:Key="LocStopping">Stopping...</sys:String>
+    <sys:String x:Key="LocStarting">Starting...</sys:String>
+
+    <!-- Footer Switchers -->
+    <sys:String x:Key="LocThemeAuto">Auto</sys:String>
+    <sys:String x:Key="LocThemeDark">Dark</sys:String>
+    <sys:String x:Key="LocThemeLight">Light</sys:String>
+    <sys:String x:Key="LocLangEn">EN</sys:String>
+    <sys:String x:Key="LocLangRu">RU</sys:String>
+
+    <!-- Main Tabs -->
+    <sys:String x:Key="LocTabDashboard">DASHBOARD</sys:String>
+    <sys:String x:Key="LocTabApplications">APPLICATIONS</sys:String>
+    <sys:String x:Key="LocTabProxies">PROXIES</sys:String>
+    <sys:String x:Key="LocTabDns">DNS</sys:String>
+    <sys:String x:Key="LocTabActivity">ACTIVITY</sys:String>
+    <sys:String x:Key="LocTabSettings">SETTINGS</sys:String>
+
+    <!-- Dashboard -->
+    <sys:String x:Key="LocDashServiceIpc">// SERVICE &amp; IPC</sys:String>
+    <sys:String x:Key="LocDashTunnelEngine">// TUNNEL ENGINE &amp; DRIVER</sys:String>
+    <sys:String x:Key="LocDashTransport">// TRANSPORT PROTECTION</sys:String>
+    <sys:String x:Key="LocDashDnsBoot">// DNS &amp; BOOT GUARD</sys:String>
+    <sys:String x:Key="LocDashCompanion">// STRANGEVPN COMPANION INTEGRATION</sys:String>
+    <sys:String x:Key="LocDashFooterNote">AppRoute.UI controls AppRoute.Service over authenticated Named Pipes. Closing this window hides to tray and never interrupts background per-app routing or WFP fail-closed protection.</sys:String>
+
+    <!-- Applications Tab -->
+    <sys:String x:Key="LocAppAddSection">// ADD APPLICATION</sys:String>
+    <sys:String x:Key="LocAppRoutePreviewToggle">Route Preview</sys:String>
+    <sys:String x:Key="LocAppExePath">EXE Path</sys:String>
+    <sys:String x:Key="LocAppPickProcess">Pick Process...</sys:String>
+    <sys:String x:Key="LocAppBrowseExe">Browse EXE...</sys:String>
+    <sys:String x:Key="LocAppAddRule">Add Rule</sys:String>
+    <sys:String x:Key="LocAppPreviewIp">Preview IP</sys:String>
+    <sys:String x:Key="LocAppPort">Port</sys:String>
+
+    <!-- Global Route Bar -->
+    <sys:String x:Key="LocGlobalAllBadge">ALL</sys:String>
+    <sys:String x:Key="LocGlobalAllApps">All Applications</sys:String>
+    <sys:String x:Key="LocGlobalBadgeProxy">GLOBAL TUN</sys:String>
+    <sys:String x:Key="LocGlobalBadgeBlock">KILL SWITCH</sys:String>
+    <sys:String x:Key="LocGlobalBadgeDirect">DIRECT</sys:String>
+    <sys:String x:Key="LocGlobalSubProxy">All system traffic routes through the selected proxy (local proxy engines auto-bypassed). Rules below override this.</sys:String>
+    <sys:String x:Key="LocGlobalSubBlock">KILL SWITCH: all unmatched traffic is blocked (local proxy engines auto-bypassed). Rules below still allow selected apps.</sys:String>
+    <sys:String x:Key="LocGlobalSubDirect">Default: apps use your normal internet directly. Switch to Proxy for system-wide TUN mode, or Block for full Kill Switch.</sys:String>
+    <sys:String x:Key="LocModeProxy">Proxy</sys:String>
+    <sys:String x:Key="LocModeDirect">Direct</sys:String>
+    <sys:String x:Key="LocModeBlock">Block</sys:String>
+
+    <!-- Applications Table Columns & Actions -->
+    <sys:String x:Key="LocColPrio">PRIO</sys:String>
+    <sys:String x:Key="LocColApplication">APPLICATION</sys:String>
+    <sys:String x:Key="LocColMode">MODE (1-CLICK)</sys:String>
+    <sys:String x:Key="LocColProxy">PROXY</sys:String>
+    <sys:String x:Key="LocColChildren">CHILDREN</sys:String>
+    <sys:String x:Key="LocColUdp">UDP</sys:String>
+    <sys:String x:Key="LocColDomains">SCOPE (SNI)</sys:String>
+    <sys:String x:Key="LocColFallback">FALLBACK</sys:String>
+    <sys:String x:Key="LocTestBtn">Test</sys:String>
+    <sys:String x:Key="LocStopBtn">Stop</sys:String>
+    <sys:String x:Key="LocMoveUp">Move Up</sys:String>
+    <sys:String x:Key="LocMoveDown">Move Down</sys:String>
+    <sys:String x:Key="LocRemoveRule">Remove Rule</sys:String>
+    <sys:String x:Key="LocUnsavedBadge">● UNSAVED CHANGES</sys:String>
+    <sys:String x:Key="LocApplyPolicy">Apply Policy</sys:String>
+    <sys:String x:Key="LocDomainsAll">All traffic</sys:String>
+    <sys:String x:Key="LocFallbackNone">None</sys:String>
+
+    <!-- Proxies Tab -->
+    <sys:String x:Key="LocProxiesSaved">// SAVED PROXIES</sys:String>
+    <sys:String x:Key="LocProxiesNew">+ New Proxy</sys:String>
+    <sys:String x:Key="LocProxiesRemove">Remove</sys:String>
+    <sys:String x:Key="LocProxiesSelectHint">Select a proxy to edit or test on the right.</sys:String>
+    <sys:String x:Key="LocColSource">SOURCE</sys:String>
+    <sys:String x:Key="LocColName">NAME</sys:String>
+    <sys:String x:Key="LocColHost">HOST</sys:String>
+    <sys:String x:Key="LocColPort">PORT</sys:String>
+    <sys:String x:Key="LocProxyEditorNew">// NEW PROXY (TEST BEFORE ADDING)</sys:String>
+    <sys:String x:Key="LocProxyEditorEdit">// EDIT PROXY: {0}</sys:String>
+    <sys:String x:Key="LocProxySavedActive">Saved &amp; active</sys:String>
+    <sys:String x:Key="LocProxyUnsaved">Unsaved changes</sys:String>
+    <sys:String x:Key="LocProxyCancel">Cancel</sys:String>
+    <sys:String x:Key="LocProxyAddApply">Add &amp; Apply Proxy</sys:String>
+    <sys:String x:Key="LocProxyRevert">Revert</sys:String>
+    <sys:String x:Key="LocProxySaveApply">Save &amp; Apply</sys:String>
+    <sys:String x:Key="LocProxySaveHint">Changes to name, host, port, or options require Save &amp; Apply.</sys:String>
+    <sys:String x:Key="LocProxyCompanionOffline">COMPANION LOCKED · StrangeVPN is offline. This route stays preserved and will re-activate automatically when StrangeVPN connects.</sys:String>
+    <sys:String x:Key="LocProxyCompanionLive">COMPANION LIVE · Auto-managed by StrangeVPN (read-only, cannot be deleted). Updates automatically when routes change.</sys:String>
+    <sys:String x:Key="LocFieldName">Name</sys:String>
+    <sys:String x:Key="LocFieldProtocol">Protocol</sys:String>
+    <sys:String x:Key="LocFieldHost">Host / IP</sys:String>
+    <sys:String x:Key="LocFieldPort">Port</sys:String>
+    <sys:String x:Key="LocFieldBootstrapIp">Bootstrap IP</sys:String>
+    <sys:String x:Key="LocFieldOutboundNic">Outbound NIC</sys:String>
+    <sys:String x:Key="LocFieldStrictNic">Strict NIC (fail-closed)</sys:String>
+    <sys:String x:Key="LocFieldSocks5Udp">SOCKS5 UDP ASSOCIATE</sys:String>
+    <sys:String x:Key="LocFieldAuthOpt">Auth (Opt.)</sys:String>
+    <sys:String x:Key="LocSaveSecret">Save Secret</sys:String>
+    <sys:String x:Key="LocDeleteSecret">Delete Secret</sys:String>
+    <sys:String x:Key="LocFieldTestTarget">Test Target</sys:String>
+    <sys:String x:Key="LocTestProxy">Test Proxy</sys:String>
+    <sys:String x:Key="LocDiscoveryHeader">// OPEN PROXY DISCOVERY (NO-AUTH)</sys:String>
+    <sys:String x:Key="LocScanLocalhost">Scan Localhost</sys:String>
+    <sys:String x:Key="LocScanLan">Scan LAN</sys:String>
+    <sys:String x:Key="LocLanPorts">LAN Ports:</sys:String>
+    <sys:String x:Key="LocClearBtn">Clear</sys:String>
+    <sys:String x:Key="LocAddOneClick">Add (1-Click)</sys:String>
+    <sys:String x:Key="LocAddedBadge">Added</sys:String>
+
+    <!-- DNS Tab -->
+    <sys:String x:Key="LocDnsSection">// ENCRYPTED DNS (DNS-OVER-HTTPS)</sys:String>
+    <sys:String x:Key="LocDnsIntro">Optional host-wide DNS encryption. By default Windows uses your normal System DNS. Turn this on only if you want all DNS lookups on this PC encrypted over HTTPS through a proxy.</sys:String>
+    <sys:String x:Key="LocDnsEnableCheck">Enable Encrypted DNS (Global Secure DNS via DoH)</sys:String>
+    <sys:String x:Key="LocDnsEnableDesc">Turns on AppRoute's local encrypted resolver and tunnels DNS requests via HTTPS through your chosen proxy. Prevents your ISP or local network from seeing or tampering with DNS queries.</sys:String>
+    <sys:String x:Key="LocDnsDohHost">DoH Host</sys:String>
+    <sys:String x:Key="LocDnsPath">Path</sys:String>
+    <sys:String x:Key="LocDnsUpstreamDesc">Upstream DoH server details. Bootstrap IP lets AppRoute connect directly to the DoH server by IP without relying on system DNS.</sys:String>
+    <sys:String x:Key="LocDnsDohProxy">DoH Proxy</sys:String>
+    <sys:String x:Key="LocDnsDohProxyDesc">Proxy tunnel used to forward encrypted DoH lookups.</sys:String>
+    <sys:String x:Key="LocDnsHostAdapters">Set Host Adapters to 127.0.0.1 / ::1</sys:String>
+    <sys:String x:Key="LocDnsHostAdaptersDesc">Automatically points Windows network adapters to AppRoute's local resolver so all apps use encrypted DoH. Your original adapter DNS settings are backed up and restored when you turn this off.</sys:String>
+    <sys:String x:Key="LocDnsWfpGuard">Enforce WFP Port 53/853 Leak Guard</sys:String>
+    <sys:String x:Key="LocDnsWfpGuardDesc">Blocks programs from bypassing the local resolver via direct external port 53 (plain DNS) or port 853 (DoT). Recommended if you want strict DNS leak protection.</sys:String>
+    <sys:String x:Key="LocDnsApply">Apply DNS Mode</sys:String>
+    <sys:String x:Key="LocDnsRestore">Restore System DNS</sys:String>
+    <sys:String x:Key="LocDnsSplitSection">// SPLIT DNS SUFFIX RULES (LOCAL / CORPORATE EXCEPTIONS)</sys:String>
+    <sys:String x:Key="LocDnsSplitIntro">Optional exceptions when Encrypted DNS is active: queries ending with a listed domain suffix (such as corp.local or lan) are sent directly to your local or corporate DNS server instead of DoH.</sys:String>
+    <sys:String x:Key="LocDnsAddSplit">Add Split Rule</sys:String>
+    <sys:String x:Key="LocDnsRemoveSelected">Remove Selected</sys:String>
+    <sys:String x:Key="LocColDomainSuffix">DOMAIN SUFFIX</sys:String>
+    <sys:String x:Key="LocColResolverIp">RESOLVER IP</sys:String>
+    <sys:String x:Key="LocDnsTelemetrySection">// DNS TELEMETRY</sys:String>
+
+    <!-- Activity Tab -->
+    <sys:String x:Key="LocActivitySection">// PROXIED FLOW ACTIVITY (TCP &amp; UDP)</sys:String>
+    <sys:String x:Key="LocActivityDisconnect">Disconnect Selected</sys:String>
+    <sys:String x:Key="LocActivityClear">Clear History</sys:String>
+    <sys:String x:Key="LocActivityFooter">Shows active and recently completed proxied TCP/UDP flows (updates every 2s while this tab is open; capped at 1,000 recent closed entries so older rows disappear automatically).</sys:String>
+    <sys:String x:Key="LocColState">STATE</sys:String>
+    <sys:String x:Key="LocColProto">PROTO</sys:String>
+    <sys:String x:Key="LocColPid">PID</sys:String>
+    <sys:String x:Key="LocColDestination">DESTINATION</sys:String>
+    <sys:String x:Key="LocColSent">SENT</sys:String>
+    <sys:String x:Key="LocColRecv">RECV</sys:String>
+    <sys:String x:Key="LocColStarted">STARTED</sys:String>
+
+    <!-- Settings Tab -->
+    <sys:String x:Key="LocSettingsAppearance">// APPEARANCE &amp; LANGUAGE</sys:String>
+    <sys:String x:Key="LocThemeAutoFull">Auto (System)</sys:String>
+    <sys:String x:Key="LocThemeDarkFull">Dark (Obsidian)</sys:String>
+    <sys:String x:Key="LocThemeLightFull">Light (Crystal)</sys:String>
+    <sys:String x:Key="LocLanguageLabel">Interface Language</sys:String>
+    <sys:String x:Key="LocSettingsBoot">// BOOT-TIME PROTECTION (GLOBAL BOOT GUARD)</sys:String>
+    <sys:String x:Key="LocSettingsBootCheck">Enable GlobalBootGuard (blocks outbound IPv4/IPv6 before BFE startup, permitting loopback, DHCP, and NDP)</sys:String>
+    <sys:String x:Key="LocSettingsBootDesc">Prevents background applications from connecting directly to the internet during early Windows startup before AppRoute.Service starts.</sys:String>
+    <sys:String x:Key="LocSettingsBootApply">Apply Boot Guard Setting</sys:String>
+    <sys:String x:Key="LocSettingsDiag">// DIAGNOSTICS &amp; SERVICE LIFECYCLE</sys:String>
+    <sys:String x:Key="LocSettingsDiagDesc">Diagnostics archive excludes DPAPI secrets and scrubs password fields.</sys:String>
+    <sys:String x:Key="LocSettingsExportDiag">Export Diagnostics ZIP...</sys:String>
+    <sys:String x:Key="LocSettingsExitUi">Exit UI (Keep Service Running)</sys:String>
+
+    <!-- Dialogs -->
+    <sys:String x:Key="LocDlgCancel">Cancel</sys:String>
+    <sys:String x:Key="LocDlgSave">Save</sys:String>
+    <sys:String x:Key="LocDlgClearAll">Clear All</sys:String>
+    <sys:String x:Key="LocDomainsTitle">AppRoute // Domain Scope (SNI Filter)</sys:String>
+    <sys:String x:Key="LocDomainsModeInclude">Only listed domains (Whitelist)</sys:String>
+    <sys:String x:Key="LocDomainsModeExclude">All traffic except listed (Exclude)</sys:String>
+    <sys:String x:Key="LocDomainsDescInclude">Leave empty for all traffic. When domains are listed below, this rule applies ONLY to those sites (via TLS SNI / HTTP Host); all other traffic of this app skips this rule.</sys:String>
+    <sys:String x:Key="LocDomainsDescExclude">Leave empty for all traffic. When domains are listed below, this rule applies to ALL traffic of this app EXCEPT those sites (for example, proxy all Chrome traffic except *.ru or banks).</sys:String>
+    <sys:String x:Key="LocDomainsPresets">// SERVICE PRESETS</sys:String>
+    <sys:String x:Key="LocDomainsUpdate">↻ Update</sys:String>
+    <sys:String x:Key="LocDomainsSearchPlaceholder">Search presets or domains (youtube, claude, telegram, news)...</sys:String>
+    <sys:String x:Key="LocDomainsNoMatches">No service presets match your filter.</sys:String>
+    <sys:String x:Key="LocDomainsActive">// ACTIVE DOMAINS</sys:String>
+    <sys:String x:Key="LocDomainsAddBtn">+ Add</sys:String>
+    <sys:String x:Key="LocDomainsFilterActive">Filter active domains...</sys:String>
+    <sys:String x:Key="LocDomainsEmpty">No domains configured.&#x0a;Rule applies to ALL traffic.</sys:String>
+    <sys:String x:Key="LocFallbackTitle">AppRoute // Fallback (Backup) Proxies</sys:String>
+    <sys:String x:Key="LocFallbackHeader">// FALLBACK (BACKUP) PROXIES</sys:String>
+    <sys:String x:Key="LocFallbackDesc">Select backup proxies for automatic failover. If the primary proxy fails to connect or goes offline, AppRoute automatically tries the checked fallback proxies in order (#1, #2, #3...).</sys:String>
+    <sys:String x:Key="LocFallbackPrimary">PRIMARY</sys:String>
+    <sys:String x:Key="LocPickerTitle">AppRoute // Pick Running Application</sys:String>
+    <sys:String x:Key="LocPickerSearch">Search</sys:String>
+    <sys:String x:Key="LocPickerRefresh">Refresh List</sys:String>
+    <sys:String x:Key="LocPickerAddSelected">Add Selected</sys:String>
+    <sys:String x:Key="LocPickerColWindow">WINDOW TITLE</sys:String>
+    <sys:String x:Key="LocPickerColPath">EXECUTABLE PATH</sys:String>
+
+    <!-- Dashboard Telemetry v0.9.16 -->
+    <sys:String x:Key="LocDashKpiSpeed">// LIVE THROUGHPUT</sys:String>
+    <sys:String x:Key="LocDashKpiPeak">Peak (2m):</sys:String>
+    <sys:String x:Key="LocDashKpiTraffic">// TODAY TRAFFIC</sys:String>
+    <sys:String x:Key="LocDashKpiProxyLbl">Proxy</sys:String>
+    <sys:String x:Key="LocDashKpiDirectLbl">Direct</sys:String>
+    <sys:String x:Key="LocDashKpiAllTimeLbl">All-time:</sys:String>
+    <sys:String x:Key="LocDashKpiFlows">// ACTIVE CONNECTIONS</sys:String>
+    <sys:String x:Key="LocDashKpiProxiedFlows">proxied</sys:String>
+    <sys:String x:Key="LocDashKpiDirectFlows">direct</sys:String>
+    <sys:String x:Key="LocDashKpiMode">// ROUTING MODE</sys:String>
+    <sys:String x:Key="LocDashChartTitle">// TRAFFIC SPEED (LAST 2 MIN)</sys:String>
+    <sys:String x:Key="LocDashChartTotal">Total (↓ / ↑)</sys:String>
+    <sys:String x:Key="LocDashChartByRoute">By Route</sys:String>
+    <sys:String x:Key="LocDashChartWaiting">Waiting for network traffic...</sys:String>
+    <sys:String x:Key="LocDashChartNow">Now</sys:String>
+    <sys:String x:Key="LocDashRoutesTitle">// TRAFFIC BY ROUTE</sys:String>
+    <sys:String x:Key="LocDashRoutesEmpty">No route traffic recorded yet.</sys:String>
+    <sys:String x:Key="LocDashTopAppsTitle">// TOP APPLICATIONS</sys:String>
+    <sys:String x:Key="LocDashTopAppsEmpty">Launch any app to see live per-application traffic.</sys:String>
+    <sys:String x:Key="LocDashAllAppsBtn">All Apps →</sys:String>
+    <sys:String x:Key="LocDashSystemHealth">// SYSTEM &amp; INTEGRATIONS</sys:String>
+    <sys:String x:Key="LocDashHealthEngine">Engine</sys:String>
+    <sys:String x:Key="LocDashHealthDns">DNS</sys:String>
+    <sys:String x:Key="LocDashHealthBoot">Boot Guard</sys:String>
+    <sys:String x:Key="LocDashHealthPolicy">Policy</sys:String>
+    <sys:String x:Key="LocDashResetStats">Reset Counters</sys:String>
+    <sys:String x:Key="LocDashQuickApps">Rules</sys:String>
+    <sys:String x:Key="LocDashQuickProxies">Proxies</sys:String>
+    <sys:String x:Key="LocDashQuickDns">DNS</sys:String>
+
+    <!-- Activity Grouped View v0.9.16 -->
+    <sys:String x:Key="LocActivityByAppSection">// TRAFFIC BY APPLICATION</sys:String>
+    <sys:String x:Key="LocActivityViewByApp">By App</sys:String>
+    <sys:String x:Key="LocActivityViewFlows">Live Flows</sys:String>
+    <sys:String x:Key="LocActivitySearchPlaceholder">Filter apps or route...</sys:String>
+    <sys:String x:Key="LocActivityByAppFooter">Per-application traffic totals (Today &amp; All-Time) are saved in SQLite and persist across restarts. Switch to "Live Flows" for raw per-socket connections.</sys:String>
+    <sys:String x:Key="LocActivityByAppEmpty">No application traffic recorded yet. Browse or use any app to populate stats.</sys:String>
+    <sys:String x:Key="LocColFlows">FLOWS</sys:String>
+    <sys:String x:Key="LocColRoute">ROUTE</sys:String>
+    <sys:String x:Key="LocColSplit">PROXY / DIRECT</sys:String>
+    <sys:String x:Key="LocColSpeed">LIVE SPEED</sys:String>
+    <sys:String x:Key="LocColToday">TODAY</sys:String>
+    <sys:String x:Key="LocColAllTime">ALL-TIME</sys:String>
+
+    <!-- Tray -->
+    <sys:String x:Key="LocTrayOpen">Open AppRoute</sys:String>
+    <sys:String x:Key="LocTrayRefresh">Refresh Status</sys:String>
+    <sys:String x:Key="LocTrayExit">Exit UI (Protection Continues)</sys:String>
+</ResourceDictionary>

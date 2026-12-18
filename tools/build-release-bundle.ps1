@@ -1,6 +1,6 @@
 param(
     [string]$TestRoot = 'C:\AppRoute\Work',
-    [string]$Version = '0.9.0',
+    [string]$Version = '1.0.0',
     [string]$OutputRoot = 'C:\AppRoute\Releases',
     [ValidateSet('Wintun', 'Dual', 'WfpDriver')][string]$Backend = 'Wintun'
 )

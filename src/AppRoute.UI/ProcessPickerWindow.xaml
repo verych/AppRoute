@@ -1,7 +1,7 @@
 <Window x:Class="AppRoute.UI.ProcessPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AppRoute // Pick Running Application"
+        Title="{DynamicResource LocPickerTitle}"
         Width="940"
         Height="580"
         MinWidth="720"
@@ -21,9 +21,9 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="126" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Search" Style="{StaticResource FieldLabel}" />
+                <TextBlock Grid.Column="0" Text="{DynamicResource LocPickerSearch}" Style="{StaticResource FieldLabel}" />
                 <TextBox x:Name="SearchBox" Grid.Column="1" TextChanged="SearchBox_TextChanged" />
-                <Button x:Name="RefreshButton" Grid.Column="3" Content="Refresh List" Click="RefreshButton_Click" />
+                <Button x:Name="RefreshButton" Grid.Column="3" Content="{DynamicResource LocPickerRefresh}" Click="RefreshButton_Click" />
             </Grid>
         </Border>
 
@@ -35,8 +35,8 @@
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="CountLabel" Grid.Column="0" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button Content="Cancel" Width="98" Margin="0,0,8,0" IsCancel="True" />
-                <Button x:Name="SelectButton" Content="Add Selected" Width="136" Style="{StaticResource PrimaryButton}"
+                <Button Content="{DynamicResource LocDlgCancel}" MinWidth="98" Margin="0,0,8,0" IsCancel="True" />
+                <Button x:Name="SelectButton" Content="{DynamicResource LocPickerAddSelected}" MinWidth="136" Style="{StaticResource PrimaryButton}"
                         IsDefault="True" Click="SelectButton_Click" />
             </StackPanel>
         </Grid>
@@ -51,7 +51,10 @@
                       MouseDoubleClick="ProcessList_MouseDoubleClick">
                 <ListView.View>
                     <GridView>
-                        <GridViewColumn Header="APPLICATION" Width="220">
+                        <GridViewColumn Width="220">
+                            <GridViewColumn.Header>
+                                <TextBlock Text="{DynamicResource LocColApplication}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                            </GridViewColumn.Header>
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,2">
@@ -61,9 +64,17 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Header="WINDOW TITLE" Width="220" DisplayMemberBinding="{Binding WindowTitle}" />
+                        <GridViewColumn Width="220" DisplayMemberBinding="{Binding WindowTitle}">
+                            <GridViewColumn.Header>
+                                <TextBlock Text="{DynamicResource LocPickerColWindow}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                            </GridViewColumn.Header>
+                        </GridViewColumn>
                         <GridViewColumn Header="PID" Width="76" DisplayMemberBinding="{Binding Pid}" />
-                        <GridViewColumn Header="EXECUTABLE PATH" Width="370" DisplayMemberBinding="{Binding ExecutablePath}" />
+                        <GridViewColumn Width="370" DisplayMemberBinding="{Binding ExecutablePath}">
+                            <GridViewColumn.Header>
+                                <TextBlock Text="{DynamicResource LocPickerColPath}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                            </GridViewColumn.Header>
+                        </GridViewColumn>
                     </GridView>
                 </ListView.View>
             </ListView>

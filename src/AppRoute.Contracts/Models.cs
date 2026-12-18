@@ -24,6 +24,12 @@ public enum ProxyProtocol : byte
     HttpsConnect = 3
 }
 
+public enum DomainFilterMode : byte
+{
+    IncludeOnly = 0,
+    Exclude = 1
+}
+
 public sealed record ProxyDefinition(
     Guid Id,
     string Name,
@@ -62,7 +68,8 @@ public sealed record RuleDefinition(
     IReadOnlyList<PortRange>? DestinationPorts = null,
     IReadOnlyList<Guid>? FallbackProxyIds = null,
     IReadOnlyList<string>? DestinationDomains = null,
-    bool AllowUdp = false);
+    bool AllowUdp = false,
+    DomainFilterMode DomainFilterMode = DomainFilterMode.IncludeOnly);
 
 public sealed record GlobalRouteDefinition(
     RouteAction Action = RouteAction.Direct,

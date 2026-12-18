@@ -120,10 +120,28 @@ internal sealed class RoutingWorker(ServiceSettings settings, ILogger<RoutingWor
                 }
             }
 
+            var savedTraffic = await store.GetSettingAsync("traffic_totals_v1", stoppingToken);
+            if (!string.IsNullOrWhiteSpace(savedTraffic))
+                backend.LoadTrafficState(savedTraffic);
+
+            var lastTrafficSaveTick = Environment.TickCount64;
             while (!stoppingToken.IsCancellationRequested)
             {
                 if (backend.BackgroundTask.IsCompleted) await backend.BackgroundTask;
                 if (ipcTask.IsCompleted) await ipcTask;
+
+                var nowTick = Environment.TickCount64;
+                if (nowTick - lastTrafficSaveTick >= 30_000)
+                {
+                    lastTrafficSaveTick = nowTick;
+                    try
+                    {
+                        var trafficJson = backend.ExportTrafficStateJson();
+                        if (!string.IsNullOrWhiteSpace(trafficJson))
+                            await store.SetSettingAsync("traffic_totals_v1", trafficJson, stoppingToken);
+                    }
+                    catch { }
+                }
 
                 if (backend.RequiresProcessPolling)
                 {
@@ -154,6 +172,14 @@ internal sealed class RoutingWorker(ServiceSettings settings, ILogger<RoutingWor
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
         finally
         {
+            try
+            {
+                var trafficJson = backend.ExportTrafficStateJson();
+                if (!string.IsNullOrWhiteSpace(trafficJson))
+                    await store.SetSettingAsync("traffic_totals_v1", trafficJson, CancellationToken.None);
+            }
+            catch { }
+
             if (activeDnsServer is not null)
             {
                 try { await activeDnsServer.DisposeAsync(); } catch { }
@@ -640,7 +666,21 @@ internal sealed class RoutingWorker(ServiceSettings settings, ILogger<RoutingWor
             {
                 case "GetStatus":
                     return new IpcResponse(IpcTransport.ProtocolVersion, true,
-                        Status: BuildStatusDto(backend, caller));
+                        Status: BuildStatusDto(backend, caller),
+                        Traffic: backend.GetTrafficSnapshot());
+
+                case "ResetTrafficStats":
+                    backend.ResetTrafficStats();
+                    try
+                    {
+                        var resetJson = backend.ExportTrafficStateJson();
+                        if (!string.IsNullOrWhiteSpace(resetJson))
+                            await store.SetSettingAsync("traffic_totals_v1", resetJson, ct);
+                    }
+                    catch { }
+                    return new IpcResponse(IpcTransport.ProtocolVersion, true,
+                        Status: BuildStatusDto(backend, caller),
+                        Traffic: backend.GetTrafficSnapshot());
 
                 case "GetPolicy":
                     return new IpcResponse(IpcTransport.ProtocolVersion, true, Policy: currentPolicy);
@@ -656,7 +696,9 @@ internal sealed class RoutingWorker(ServiceSettings settings, ILogger<RoutingWor
                 case "GetDnsStatus":
                 {
                     var snapshots = await store.LoadDnsSnapshotsAsync(ct);
-                    return new IpcResponse(IpcTransport.ProtocolVersion, true, DnsStats: BuildDnsStats(snapshots.Length));
+                    return new IpcResponse(IpcTransport.ProtocolVersion, true,
+                        DnsStats: BuildDnsStats(snapshots.Length),
+                        DnsConfig: currentDnsConfig);
                 }
                 case "SetDnsConfig":
                 {
@@ -906,7 +948,7 @@ internal sealed class RoutingWorker(ServiceSettings settings, ILogger<RoutingWor
             await using var ssl = new System.Net.Security.SslStream(session.Stream, leaveInnerStreamOpen: true);
             await ssl.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions { TargetHost = targetHost }, probeCts.Token);
             var req = Encoding.ASCII.GetBytes(
-                $"GET {requestPath} HTTP/1.1\r\nHost: {targetHost}\r\nUser-Agent: AppRoute/0.9.4\r\nConnection: close\r\n\r\n");
+                $"GET {requestPath} HTTP/1.1\r\nHost: {targetHost}\r\nUser-Agent: AppRoute/1.0.0\r\nConnection: close\r\n\r\n");
             await ssl.WriteAsync(req, probeCts.Token);
             await ssl.FlushAsync(probeCts.Token);
 

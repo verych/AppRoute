@@ -1,7 +1,7 @@
 <Window x:Class="AppRoute.UI.DomainsEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AppRoute // Domain Filter (SNI Whitelist)"
+        Title="{DynamicResource LocDomainsTitle}"
         Width="980"
         Height="640"
         MinWidth="760"
@@ -237,13 +237,33 @@
     </Window.Resources>
 
     <DockPanel Margin="16">
-        <!-- Info Banner -->
+        <!-- Info Banner + Domain Filter Mode Switcher -->
         <Border DockPanel.Dock="Top" Style="{StaticResource HackerCard}" Padding="14,10" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock x:Name="HeaderTitle" Text="// DOMAIN FILTER (SNI WHITELIST)" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
-                <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="17" Foreground="{DynamicResource TextMutedBrush}">
-                    Leave empty to apply this rule to ALL traffic of the app. Check service presets on the left or add custom domains on the right to route ONLY those sites (via TLS SNI / HTTP Host).
-                </TextBlock>
+                <DockPanel Margin="0,0,0,8">
+                    <TextBlock x:Name="HeaderTitle" DockPanel.Dock="Left" Text="// DOMAIN SCOPE (SNI FILTER)" Style="{StaticResource SectionHeader}" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <RadioButton x:Name="ModeIncludeRadio"
+                                     Content="{DynamicResource LocDomainsModeInclude}"
+                                     GroupName="DomainFilterModeGroup"
+                                     IsChecked="True"
+                                     Checked="FilterModeRadio_Checked"
+                                     Style="{StaticResource CategoryChipStyle}"
+                                     Margin="0,0,6,0" />
+                        <RadioButton x:Name="ModeExcludeRadio"
+                                     Content="{DynamicResource LocDomainsModeExclude}"
+                                     GroupName="DomainFilterModeGroup"
+                                     Checked="FilterModeRadio_Checked"
+                                     Style="{StaticResource CategoryChipStyle}"
+                                     Margin="0" />
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock x:Name="ModeDescriptionText"
+                           Text="{DynamicResource LocDomainsDescInclude}"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           LineHeight="17"
+                           Foreground="{DynamicResource TextMutedBrush}" />
             </StackPanel>
         </Border>
 
@@ -254,7 +274,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" Content="Clear All" Click="ClearAllButton_Click" Style="{StaticResource DangerButton}" Width="96" />
+            <Button Grid.Column="0" Content="{DynamicResource LocDlgClearAll}" Click="ClearAllButton_Click" Style="{StaticResource DangerButton}" MinWidth="96" />
             <TextBlock x:Name="CountLabel"
                        Grid.Column="1"
                        VerticalAlignment="Center"
@@ -263,8 +283,8 @@
                        FontSize="12"
                        Foreground="{DynamicResource TextMutedBrush}" />
             <StackPanel Grid.Column="2" Orientation="Horizontal">
-                <Button Content="Cancel" Width="92" Margin="0,0,8,0" IsCancel="True" />
-                <Button Content="Save" Width="110" Style="{StaticResource PrimaryButton}" Click="SaveButton_Click" />
+                <Button Content="{DynamicResource LocDlgCancel}" MinWidth="92" Margin="0,0,8,0" IsCancel="True" />
+                <Button Content="{DynamicResource LocDlgSave}" MinWidth="110" Style="{StaticResource PrimaryButton}" Click="SaveButton_Click" />
             </StackPanel>
         </Grid>
 
@@ -286,7 +306,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="// SERVICE PRESETS" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="{DynamicResource LocDomainsPresets}" Style="{StaticResource SectionHeader}" />
                             <TextBlock x:Name="CatalogMetaLabel"
                                        Text="Catalog v2026.12.18 (Bundled)"
                                        FontFamily="Consolas"
@@ -296,7 +316,7 @@
                         </StackPanel>
                         <Button x:Name="UpdatePresetsButton"
                                 Grid.Column="1"
-                                Content="↻ Update"
+                                Content="{DynamicResource LocDomainsUpdate}"
                                 Click="UpdatePresetsButton_Click"
                                 Style="{StaticResource CyanButton}"
                                 MinHeight="28"
@@ -322,7 +342,7 @@
                                  Padding="9,0,28,0"
                                  TextChanged="PresetSearchBox_TextChanged" />
                         <TextBlock x:Name="PresetSearchPlaceholder"
-                                   Text="Search presets or domains (youtube, claude, телега, новости)..."
+                                   Text="{DynamicResource LocDomainsSearchPlaceholder}"
                                    FontFamily="Segoe UI"
                                    FontSize="12"
                                    Foreground="{DynamicResource TextDimBrush}"
@@ -416,7 +436,7 @@
                         </ScrollViewer>
 
                         <TextBlock x:Name="NoPresetMatchesText"
-                                   Text="No service presets match your filter."
+                                   Text="{DynamicResource LocDomainsNoMatches}"
                                    FontFamily="Consolas"
                                    FontSize="12"
                                    Foreground="{DynamicResource TextDimBrush}"
@@ -445,7 +465,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="// ACTIVE DOMAINS" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Grid.Column="0" Text="{DynamicResource LocDomainsActive}" Style="{StaticResource SectionHeader}" />
                         <Border Grid.Column="1"
                                 Background="{DynamicResource PillBgBrush}"
                                 BorderBrush="{DynamicResource BorderCardBrush}"
@@ -482,7 +502,7 @@
                                        IsHitTestVisible="False" />
                         </Grid>
                         <Button Grid.Column="2"
-                                Content="+ Add"
+                                Content="{DynamicResource LocDomainsAddBtn}"
                                 Height="32"
                                 MinHeight="32"
                                 Padding="8,0"
@@ -507,7 +527,7 @@
                                  Padding="8,0,24,0"
                                  TextChanged="ActiveDomainFilterBox_TextChanged" />
                         <TextBlock x:Name="ActiveDomainFilterPlaceholder"
-                                   Text="Filter active domains..."
+                                   Text="{DynamicResource LocDomainsFilterActive}"
                                    FontFamily="Segoe UI"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource TextDimBrush}"
@@ -583,7 +603,7 @@
                             </ListBox>
 
                             <TextBlock x:Name="EmptyStateText"
-                                       Text="No domains configured.&#x0a;Rule applies to ALL traffic."
+                                       Text="{DynamicResource LocDomainsEmpty}"
                                        TextAlignment="Center"
                                        FontFamily="Consolas"
                                        FontSize="11.5"

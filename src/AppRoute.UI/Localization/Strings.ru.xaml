@@ -1,0 +1,249 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Window & Top Header -->
+    <sys:String x:Key="LocWindowTitle">AppRoute // Менеджер прокси</sys:String>
+    <sys:String x:Key="LocRefresh">Обновить</sys:String>
+    <sys:String x:Key="LocExitUiKeepService">Закрыть UI (сервис работает)</sys:String>
+    <sys:String x:Key="LocStopService">Стоп сервис</sys:String>
+    <sys:String x:Key="LocStartService">Запустить сервис</sys:String>
+    <sys:String x:Key="LocStopping">Остановка...</sys:String>
+    <sys:String x:Key="LocStarting">Запуск...</sys:String>
+
+    <!-- Footer Switchers -->
+    <sys:String x:Key="LocThemeAuto">Авто</sys:String>
+    <sys:String x:Key="LocThemeDark">Тёмная</sys:String>
+    <sys:String x:Key="LocThemeLight">Светлая</sys:String>
+    <sys:String x:Key="LocLangEn">EN</sys:String>
+    <sys:String x:Key="LocLangRu">RU</sys:String>
+
+    <!-- Main Tabs -->
+    <sys:String x:Key="LocTabDashboard">ОБЗОР</sys:String>
+    <sys:String x:Key="LocTabApplications">ПРИЛОЖЕНИЯ</sys:String>
+    <sys:String x:Key="LocTabProxies">ПРОКСИ</sys:String>
+    <sys:String x:Key="LocTabDns">DNS</sys:String>
+    <sys:String x:Key="LocTabActivity">АКТИВНОСТЬ</sys:String>
+    <sys:String x:Key="LocTabSettings">НАСТРОЙКИ</sys:String>
+
+    <!-- Dashboard -->
+    <sys:String x:Key="LocDashServiceIpc">// СЕРВИС И IPC</sys:String>
+    <sys:String x:Key="LocDashTunnelEngine">// ДВИЖОК ТУННЕЛЯ И ДРАЙВЕР</sys:String>
+    <sys:String x:Key="LocDashTransport">// ЗАЩИТА ТРАНСПОРТА</sys:String>
+    <sys:String x:Key="LocDashDnsBoot">// DNS И ЗАЩИТА ПРИ ЗАГРУЗКЕ</sys:String>
+    <sys:String x:Key="LocDashCompanion">// ИНТЕГРАЦИЯ СО STRANGEVPN</sys:String>
+    <sys:String x:Key="LocDashFooterNote">AppRoute.UI управляет службой AppRoute.Service через защищённый Named Pipe. Закрытие окна сворачивает его в трей и не прерывает маршрутизацию приложений и защиту WFP.</sys:String>
+
+    <!-- Applications Tab -->
+    <sys:String x:Key="LocAppAddSection">// ДОБАВИТЬ ПРИЛОЖЕНИЕ</sys:String>
+    <sys:String x:Key="LocAppRoutePreviewToggle">Проверка маршрута</sys:String>
+    <sys:String x:Key="LocAppExePath">Путь EXE</sys:String>
+    <sys:String x:Key="LocAppPickProcess">Процессы...</sys:String>
+    <sys:String x:Key="LocAppBrowseExe">Обзор EXE...</sys:String>
+    <sys:String x:Key="LocAppAddRule">Добавить</sys:String>
+    <sys:String x:Key="LocAppPreviewIp">Тест IP</sys:String>
+    <sys:String x:Key="LocAppPort">Порт</sys:String>
+
+    <!-- Global Route Bar -->
+    <sys:String x:Key="LocGlobalAllBadge">ВСЕ</sys:String>
+    <sys:String x:Key="LocGlobalAllApps">Все приложения</sys:String>
+    <sys:String x:Key="LocGlobalBadgeProxy">ОБЩИЙ TUN</sys:String>
+    <sys:String x:Key="LocGlobalBadgeBlock">KILL SWITCH</sys:String>
+    <sys:String x:Key="LocGlobalBadgeDirect">НАПРЯМУЮ</sys:String>
+    <sys:String x:Key="LocGlobalSubProxy">Весь трафик системы идёт через выбранный прокси (локальные прокси исключены автоматически). Правила ниже имеют приоритет.</sys:String>
+    <sys:String x:Key="LocGlobalSubBlock">KILL SWITCH: весь остальной трафик заблокирован (локальные прокси исключены). Правила ниже разрешают выбранные программы.</sys:String>
+    <sys:String x:Key="LocGlobalSubDirect">По умолчанию: программы ходят напрямую. Выберите Прокси для общего режима TUN или Блок для полного Kill Switch.</sys:String>
+    <sys:String x:Key="LocModeProxy">Прокси</sys:String>
+    <sys:String x:Key="LocModeDirect">Напрямую</sys:String>
+    <sys:String x:Key="LocModeBlock">Блок</sys:String>
+
+    <!-- Applications Table Columns & Actions -->
+    <sys:String x:Key="LocColPrio">ПРИОР.</sys:String>
+    <sys:String x:Key="LocColApplication">ПРИЛОЖЕНИЕ</sys:String>
+    <sys:String x:Key="LocColMode">РЕЖИМ (1 КЛИК)</sys:String>
+    <sys:String x:Key="LocColProxy">ПРОКСИ</sys:String>
+    <sys:String x:Key="LocColChildren">ДОЧЕРНИЕ</sys:String>
+    <sys:String x:Key="LocColUdp">UDP</sys:String>
+    <sys:String x:Key="LocColDomains">ОХВАТ (SNI)</sys:String>
+    <sys:String x:Key="LocColFallback">РЕЗЕРВ</sys:String>
+    <sys:String x:Key="LocTestBtn">Тест</sys:String>
+    <sys:String x:Key="LocStopBtn">Стоп</sys:String>
+    <sys:String x:Key="LocMoveUp">Выше</sys:String>
+    <sys:String x:Key="LocMoveDown">Ниже</sys:String>
+    <sys:String x:Key="LocRemoveRule">Удалить</sys:String>
+    <sys:String x:Key="LocUnsavedBadge">● ЕСТЬ ИЗМЕНЕНИЯ</sys:String>
+    <sys:String x:Key="LocApplyPolicy">Применить</sys:String>
+    <sys:String x:Key="LocDomainsAll">Весь трафик</sys:String>
+    <sys:String x:Key="LocFallbackNone">Нет</sys:String>
+
+    <!-- Proxies Tab -->
+    <sys:String x:Key="LocProxiesSaved">// СОХРАНЁННЫЕ ПРОКСИ</sys:String>
+    <sys:String x:Key="LocProxiesNew">+ Новый прокси</sys:String>
+    <sys:String x:Key="LocProxiesRemove">Удалить</sys:String>
+    <sys:String x:Key="LocProxiesSelectHint">Выберите прокси для настройки или проверки справа.</sys:String>
+    <sys:String x:Key="LocColSource">ИСТОЧНИК</sys:String>
+    <sys:String x:Key="LocColName">ИМЯ</sys:String>
+    <sys:String x:Key="LocColHost">ХОСТ</sys:String>
+    <sys:String x:Key="LocColPort">ПОРТ</sys:String>
+    <sys:String x:Key="LocProxyEditorNew">// НОВЫЙ ПРОКСИ (ПРОВЕРКА ПЕРЕД ДОБАВЛЕНИЕМ)</sys:String>
+    <sys:String x:Key="LocProxyEditorEdit">// РЕДАКТИРОВАНИЕ ПРОКСИ: {0}</sys:String>
+    <sys:String x:Key="LocProxySavedActive">Сохранено</sys:String>
+    <sys:String x:Key="LocProxyUnsaved">Не сохранено</sys:String>
+    <sys:String x:Key="LocProxyCancel">Отмена</sys:String>
+    <sys:String x:Key="LocProxyAddApply">Добавить и применить</sys:String>
+    <sys:String x:Key="LocProxyRevert">Сбросить</sys:String>
+    <sys:String x:Key="LocProxySaveApply">Сохранить</sys:String>
+    <sys:String x:Key="LocProxySaveHint">Изменения имени, хоста, порта или опций требуют нажатия Сохранить.</sys:String>
+    <sys:String x:Key="LocProxyCompanionOffline">ЗАБЛОКИРОВАНО КОМПАНЬОНОМ · StrangeVPN не в сети. Маршрут сохранён и включится сам при подключении StrangeVPN.</sys:String>
+    <sys:String x:Key="LocProxyCompanionLive">КОМПАНЬОН В СЕТИ · Управляется StrangeVPN (только чтение). Обновляется автоматически при смене маршрутов.</sys:String>
+    <sys:String x:Key="LocFieldName">Имя</sys:String>
+    <sys:String x:Key="LocFieldProtocol">Протокол</sys:String>
+    <sys:String x:Key="LocFieldHost">Хост / IP</sys:String>
+    <sys:String x:Key="LocFieldPort">Порт</sys:String>
+    <sys:String x:Key="LocFieldBootstrapIp">Bootstrap IP</sys:String>
+    <sys:String x:Key="LocFieldOutboundNic">Исходящий NIC</sys:String>
+    <sys:String x:Key="LocFieldStrictNic">Строгий NIC (fail-closed)</sys:String>
+    <sys:String x:Key="LocFieldSocks5Udp">SOCKS5 UDP ASSOCIATE</sys:String>
+    <sys:String x:Key="LocFieldAuthOpt">Логин/пароль</sys:String>
+    <sys:String x:Key="LocSaveSecret">Сохранить</sys:String>
+    <sys:String x:Key="LocDeleteSecret">Удалить</sys:String>
+    <sys:String x:Key="LocFieldTestTarget">Цель теста</sys:String>
+    <sys:String x:Key="LocTestProxy">Проверить</sys:String>
+    <sys:String x:Key="LocDiscoveryHeader">// ПОИСК ОТКРЫТЫХ ПРОКСИ (БЕЗ ПАРОЛЯ)</sys:String>
+    <sys:String x:Key="LocScanLocalhost">Скан Localhost</sys:String>
+    <sys:String x:Key="LocScanLan">Скан LAN</sys:String>
+    <sys:String x:Key="LocLanPorts">Порты LAN:</sys:String>
+    <sys:String x:Key="LocClearBtn">Очистить</sys:String>
+    <sys:String x:Key="LocAddOneClick">Добавить</sys:String>
+    <sys:String x:Key="LocAddedBadge">Добавлен</sys:String>
+
+    <!-- DNS Tab -->
+    <sys:String x:Key="LocDnsSection">// ШИФРОВАННЫЙ DNS (DNS-OVER-HTTPS)</sys:String>
+    <sys:String x:Key="LocDnsIntro">Опциональное шифрование DNS для всей системы. По умолчанию Windows использует обычный системный DNS. Включите это, только если хотите пускать все DNS-запросы ПК по HTTPS через прокси.</sys:String>
+    <sys:String x:Key="LocDnsEnableCheck">Включить шифрованный DNS (Global Secure DNS через DoH)</sys:String>
+    <sys:String x:Key="LocDnsEnableDesc">Запускает локальный шифрованный резолвер AppRoute и туннелирует DNS-запросы по HTTPS через выбранный прокси. Не даёт провайдеру видеть или подменять DNS-запросы.</sys:String>
+    <sys:String x:Key="LocDnsDohHost">DoH хост</sys:String>
+    <sys:String x:Key="LocDnsPath">Путь</sys:String>
+    <sys:String x:Key="LocDnsUpstreamDesc">Параметры DoH-сервера. Bootstrap IP позволяет подключаться к серверу напрямую по IP без обращения к системному DNS.</sys:String>
+    <sys:String x:Key="LocDnsDohProxy">DoH прокси</sys:String>
+    <sys:String x:Key="LocDnsDohProxyDesc">Прокси-туннель для отправки шифрованных DoH-запросов.</sys:String>
+    <sys:String x:Key="LocDnsHostAdapters">Настроить адаптеры Windows на 127.0.0.1 / ::1</sys:String>
+    <sys:String x:Key="LocDnsHostAdaptersDesc">Автоматически направляет сетевые адаптеры Windows на локальный резолвер AppRoute. Исходные настройки DNS сохраняются и возвращаются при отключении.</sys:String>
+    <sys:String x:Key="LocDnsWfpGuard">Блокировать обход через порты 53 / 853 (WFP)</sys:String>
+    <sys:String x:Key="LocDnsWfpGuardDesc">Запрещает программам слать DNS напрямую в обход локального резолвера по порту 53 (обычный DNS) и 853 (DoT). Рекомендуется для строгой защиты от утечек DNS.</sys:String>
+    <sys:String x:Key="LocDnsApply">Применить DNS</sys:String>
+    <sys:String x:Key="LocDnsRestore">Вернуть системный DNS</sys:String>
+    <sys:String x:Key="LocDnsSplitSection">// ИСКЛЮЧЕНИЯ SPLIT DNS (ЛОКАЛЬНЫЕ / КОРПОРАТИВНЫЕ ДОМЕНЫ)</sys:String>
+    <sys:String x:Key="LocDnsSplitIntro">Опциональные исключения при включённом DoH: запросы к доменам с указанным суффиксом (например, corp.local или lan) идут напрямую на ваш локальный DNS-сервер.</sys:String>
+    <sys:String x:Key="LocDnsAddSplit">Добавить</sys:String>
+    <sys:String x:Key="LocDnsRemoveSelected">Удалить выбранное</sys:String>
+    <sys:String x:Key="LocColDomainSuffix">СУФФИКС ДОМЕНА</sys:String>
+    <sys:String x:Key="LocColResolverIp">IP РЕЗОЛВЕРА</sys:String>
+    <sys:String x:Key="LocDnsTelemetrySection">// ТЕЛЕМЕТРИЯ DNS</sys:String>
+
+    <!-- Activity Tab -->
+    <sys:String x:Key="LocActivitySection">// АКТИВНОСТЬ ПРОКСИРОВАННЫХ ПОТОКОВ (TCP И UDP)</sys:String>
+    <sys:String x:Key="LocActivityDisconnect">Разорвать выбранное</sys:String>
+    <sys:String x:Key="LocActivityClear">Очистить историю</sys:String>
+    <sys:String x:Key="LocActivityFooter">Показывает активные и недавно завершённые проксированные TCP/UDP потоки (обновление раз в 2 сек пока открыта вкладка; лимит 1 000 закрытых записей).</sys:String>
+    <sys:String x:Key="LocColState">СТАТУС</sys:String>
+    <sys:String x:Key="LocColProto">ПРОТО</sys:String>
+    <sys:String x:Key="LocColPid">PID</sys:String>
+    <sys:String x:Key="LocColDestination">НАЗНАЧЕНИЕ</sys:String>
+    <sys:String x:Key="LocColSent">ОТПР.</sys:String>
+    <sys:String x:Key="LocColRecv">ПОЛУЧ.</sys:String>
+    <sys:String x:Key="LocColStarted">НАЧАЛО</sys:String>
+
+    <!-- Settings Tab -->
+    <sys:String x:Key="LocSettingsAppearance">// ВНЕШНИЙ ВИД И ЯЗЫК</sys:String>
+    <sys:String x:Key="LocThemeAutoFull">Авто (как в Windows)</sys:String>
+    <sys:String x:Key="LocThemeDarkFull">Тёмная (Obsidian)</sys:String>
+    <sys:String x:Key="LocThemeLightFull">Светлая (Crystal)</sys:String>
+    <sys:String x:Key="LocLanguageLabel">Язык интерфейса</sys:String>
+    <sys:String x:Key="LocSettingsBoot">// ЗАЩИТА НА СТАРТЕ WINDOWS (GLOBAL BOOT GUARD)</sys:String>
+    <sys:String x:Key="LocSettingsBootCheck">Включить GlobalBootGuard (блокировать IPv4/IPv6 до запуска BFE, разрешая loopback, DHCP и NDP)</sys:String>
+    <sys:String x:Key="LocSettingsBootDesc">Не даёт фоновым программам выходить в интернет при ранней загрузке Windows до старта AppRoute.Service.</sys:String>
+    <sys:String x:Key="LocSettingsBootApply">Применить Boot Guard</sys:String>
+    <sys:String x:Key="LocSettingsDiag">// ДИАГНОСТИКА И УПРАВЛЕНИЕ СЕРВИСОМ</sys:String>
+    <sys:String x:Key="LocSettingsDiagDesc">Архив диагностики исключает секреты DPAPI и автоматически скрывает поля паролей.</sys:String>
+    <sys:String x:Key="LocSettingsExportDiag">Экспорт диагностики ZIP...</sys:String>
+    <sys:String x:Key="LocSettingsExitUi">Закрыть UI (сервис продолжит работу)</sys:String>
+
+    <!-- Dialogs -->
+    <sys:String x:Key="LocDlgCancel">Отмена</sys:String>
+    <sys:String x:Key="LocDlgSave">Сохранить</sys:String>
+    <sys:String x:Key="LocDlgClearAll">Очистить всё</sys:String>
+    <sys:String x:Key="LocDomainsTitle">AppRoute // Охват доменов (фильтр SNI)</sys:String>
+    <sys:String x:Key="LocDomainsModeInclude">Только указанные домены</sys:String>
+    <sys:String x:Key="LocDomainsModeExclude">Весь трафик, кроме указанных</sys:String>
+    <sys:String x:Key="LocDomainsDescInclude">Оставьте пустым для всего трафика. Когда домены добавлены, правило действует ТОЛЬКО на эти сайты (по TLS SNI / HTTP Host); весь остальной трафик приложения идёт мимо этого правила.</sys:String>
+    <sys:String x:Key="LocDomainsDescExclude">Оставьте пустым для всего трафика. Когда домены добавлены, правило действует на ВЕСЬ трафик приложения, КРОМЕ указанных сайтов (например, пустить весь Chrome через прокси, кроме *.ru и банков).</sys:String>
+    <sys:String x:Key="LocDomainsPresets">// ПРЕСЕТЫ СЕРВИСОВ</sys:String>
+    <sys:String x:Key="LocDomainsUpdate">↻ Обновить</sys:String>
+    <sys:String x:Key="LocDomainsSearchPlaceholder">Поиск сервисов или доменов (youtube, claude, телега, новости)...</sys:String>
+    <sys:String x:Key="LocDomainsNoMatches">По вашему запросу пресеты не найдены.</sys:String>
+    <sys:String x:Key="LocDomainsActive">// АКТИВНЫЕ ДОМЕНЫ</sys:String>
+    <sys:String x:Key="LocDomainsAddBtn">+ Доб.</sys:String>
+    <sys:String x:Key="LocDomainsFilterActive">Фильтр активных доменов...</sys:String>
+    <sys:String x:Key="LocDomainsEmpty">Домены не заданы.&#x0a;Правило действует на ВЕСЬ трафик.</sys:String>
+    <sys:String x:Key="LocFallbackTitle">AppRoute // Резервные прокси (Fallback)</sys:String>
+    <sys:String x:Key="LocFallbackHeader">// РЕЗЕРВНЫЕ ПРОКСИ (FALLBACK)</sys:String>
+    <sys:String x:Key="LocFallbackDesc">Выберите запасные прокси для автоматического переключения. Если основной прокси недоступен, AppRoute по очереди попробует отмеченные резервные (#1, #2, #3...).</sys:String>
+    <sys:String x:Key="LocFallbackPrimary">ОСНОВНОЙ</sys:String>
+    <sys:String x:Key="LocPickerTitle">AppRoute // Выбор запущенного приложения</sys:String>
+    <sys:String x:Key="LocPickerSearch">Поиск</sys:String>
+    <sys:String x:Key="LocPickerRefresh">Обновить список</sys:String>
+    <sys:String x:Key="LocPickerAddSelected">Добавить выбранные</sys:String>
+    <sys:String x:Key="LocPickerColWindow">ЗАГОЛОВОК ОКНА</sys:String>
+    <sys:String x:Key="LocPickerColPath">ПУТЬ К ФАЙЛУ</sys:String>
+
+    <!-- Dashboard Telemetry v0.9.16 -->
+    <sys:String x:Key="LocDashKpiSpeed">// ТЕКУЩАЯ СКОРОСТЬ</sys:String>
+    <sys:String x:Key="LocDashKpiPeak">Пик (2 мин):</sys:String>
+    <sys:String x:Key="LocDashKpiTraffic">// ТРАФИК ЗА СЕГОДНЯ</sys:String>
+    <sys:String x:Key="LocDashKpiProxyLbl">Прокси</sys:String>
+    <sys:String x:Key="LocDashKpiDirectLbl">Прямой</sys:String>
+    <sys:String x:Key="LocDashKpiAllTimeLbl">Всего:</sys:String>
+    <sys:String x:Key="LocDashKpiFlows">// АКТИВНЫЕ СОЕДИНЕНИЯ</sys:String>
+    <sys:String x:Key="LocDashKpiProxiedFlows">через прокси</sys:String>
+    <sys:String x:Key="LocDashKpiDirectFlows">напрямую</sys:String>
+    <sys:String x:Key="LocDashKpiMode">// РЕЖИМ МАРШРУТИЗАЦИИ</sys:String>
+    <sys:String x:Key="LocDashChartTitle">// ГРАФИК СКОРОСТИ (2 МИН)</sys:String>
+    <sys:String x:Key="LocDashChartTotal">Общая (↓ / ↑)</sys:String>
+    <sys:String x:Key="LocDashChartByRoute">По маршрутам</sys:String>
+    <sys:String x:Key="LocDashChartWaiting">Ожидание сетевого трафика...</sys:String>
+    <sys:String x:Key="LocDashChartNow">Сейчас</sys:String>
+    <sys:String x:Key="LocDashRoutesTitle">// ТРАФИК ПО МАРШРУТАМ</sys:String>
+    <sys:String x:Key="LocDashRoutesEmpty">Трафик по маршрутам ещё не зафиксирован.</sys:String>
+    <sys:String x:Key="LocDashTopAppsTitle">// ТОП ПРИЛОЖЕНИЙ</sys:String>
+    <sys:String x:Key="LocDashTopAppsEmpty">Запустите любое приложение, чтобы увидеть статистику трафика.</sys:String>
+    <sys:String x:Key="LocDashAllAppsBtn">Все приложения →</sys:String>
+    <sys:String x:Key="LocDashSystemHealth">// СИСТЕМА И ИНТЕГРАЦИИ</sys:String>
+    <sys:String x:Key="LocDashHealthEngine">Движок</sys:String>
+    <sys:String x:Key="LocDashHealthDns">DNS</sys:String>
+    <sys:String x:Key="LocDashHealthBoot">Защита загрузки</sys:String>
+    <sys:String x:Key="LocDashHealthPolicy">Политика</sys:String>
+    <sys:String x:Key="LocDashResetStats">Сбросить счётчики</sys:String>
+    <sys:String x:Key="LocDashQuickApps">Правила</sys:String>
+    <sys:String x:Key="LocDashQuickProxies">Прокси</sys:String>
+    <sys:String x:Key="LocDashQuickDns">DNS</sys:String>
+
+    <!-- Activity Grouped View v0.9.16 -->
+    <sys:String x:Key="LocActivityByAppSection">// ТРАФИК ПО ПРИЛОЖЕНИЯМ</sys:String>
+    <sys:String x:Key="LocActivityViewByApp">По приложениям</sys:String>
+    <sys:String x:Key="LocActivityViewFlows">Потоки</sys:String>
+    <sys:String x:Key="LocActivitySearchPlaceholder">Поиск приложения...</sys:String>
+    <sys:String x:Key="LocActivityByAppFooter">Суммарный трафик по приложениям (За сегодня и Всего) сохраняется в SQLite и не сбрасывается после перезапуска. Переключите на "Потоки" для сырого списка соединений.</sys:String>
+    <sys:String x:Key="LocActivityByAppEmpty">Статистика по приложениям пока пуста. Откройте браузер или любое приложение, чтобы увидеть трафик.</sys:String>
+    <sys:String x:Key="LocColFlows">ПОТОКИ</sys:String>
+    <sys:String x:Key="LocColRoute">МАРШРУТ</sys:String>
+    <sys:String x:Key="LocColSplit">ПРОКСИ / ПРЯМОЙ</sys:String>
+    <sys:String x:Key="LocColSpeed">СКОРОСТЬ</sys:String>
+    <sys:String x:Key="LocColToday">ЗА СЕГОДНЯ</sys:String>
+    <sys:String x:Key="LocColAllTime">ВСЕГО</sys:String>
+
+    <!-- Tray -->
+    <sys:String x:Key="LocTrayOpen">Открыть AppRoute</sys:String>
+    <sys:String x:Key="LocTrayRefresh">Обновить статус</sys:String>
+    <sys:String x:Key="LocTrayExit">Закрыть UI (защита продолжит работу)</sys:String>
+</ResourceDictionary>

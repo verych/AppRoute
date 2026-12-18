@@ -34,6 +34,7 @@ public partial class App : System.Windows.Application
 
         var initialPrefs = UiPreferencesStore.LoadPreferences();
         ThemeManager.Initialize(ThemeManager.ParsePreference(initialPrefs.ThemeMode));
+        LocalizationManager.Initialize(LocalizationManager.ParseLanguage(initialPrefs.Language));
 
         var args = e.Args;
         var startMinimized = args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
@@ -89,14 +90,25 @@ public partial class App : System.Windows.Application
 
     private void SetupTrayIcon()
     {
-        var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("Open AppRoute", null, (_, _) => ShowMainWindow());
-        menu.Items.Add("Refresh Status", null, (_, _) =>
+        var openItem = new WinForms.ToolStripMenuItem(LocalizationManager.Get("LocTrayOpen"), null, (_, _) => ShowMainWindow());
+        var refreshItem = new WinForms.ToolStripMenuItem(LocalizationManager.Get("LocTrayRefresh"), null, (_, _) =>
         {
             if (mainWindow?.DataContext is MainViewModel vm)
                 vm.RefreshCommand.Execute(null);
         });
-        menu.Items.Add("Exit UI (Protection Continues)", null, (_, _) => ExitUi());
+        var exitItem = new WinForms.ToolStripMenuItem(LocalizationManager.Get("LocTrayExit"), null, (_, _) => ExitUi());
+
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add(openItem);
+        menu.Items.Add(refreshItem);
+        menu.Items.Add(exitItem);
+
+        LocalizationManager.LanguageChanged += _ => Dispatcher.BeginInvoke(() =>
+        {
+            openItem.Text = LocalizationManager.Get("LocTrayOpen");
+            refreshItem.Text = LocalizationManager.Get("LocTrayRefresh");
+            exitItem.Text = LocalizationManager.Get("LocTrayExit");
+        });
 
         System.Drawing.Icon? appIcon = null;
         try

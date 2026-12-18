@@ -1,6 +1,6 @@
 param(
     [string]$TestRoot = 'C:\AppRoute\Work',
-    [string]$Version = '0.9.3',
+    [string]$Version = '1.0.0',
     [string]$BundleDir = '',
     [string]$OutputRoot = 'C:\AppRoute\Releases'
 )

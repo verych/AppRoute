@@ -65,7 +65,10 @@ var tests = new (string Name, Func<Task> Run)[]
     ("CompiledPolicy O(1) process fast path preserves inheritance and path normalization", CompiledPolicyFastPathAndNormalizationAsync),
     ("Domain preset catalog loads bundled presets, toggles cleanly, and compiles all domains in one rule", DomainPresetCatalogBundledAndToggleAsync),
     ("Domain preset updater fetches with URL fallback, caches atomically, and recovers from corrupt cache", DomainPresetRemoteUpdateAndCacheAsync),
-    ("Global All Applications route (Proxy/Block/Direct) with per-app overrides, SQLite persistence, and listener PID bypass", GlobalDefaultRoutePrecedenceAndPersistenceAsync)
+    ("Global All Applications route (Proxy/Block/Direct) with per-app overrides, SQLite persistence, and listener PID bypass", GlobalDefaultRoutePrecedenceAndPersistenceAsync),
+    ("Wintun NAT forwards ICMPv4/ICMPv6 Echo Requests, drops multicast, builds valid replies, and correlates tracert errors", WintunNatIcmpForwardAndReplyAsync),
+    ("DomainFilterMode supports IncludeOnly (whitelist) and Exclude (all except listed) with SQLite persistence", DomainFilterModeIncludeAndExcludeAsync),
+    ("Traffic telemetry persists Today and All-Time totals, rolls over at midnight, and resets cleanly", TrafficTelemetryPersistenceAndRolloverAsync)
 };
 var failures = 0;
 foreach (var test in tests)
@@ -1974,6 +1977,270 @@ static async Task GlobalDefaultRoutePrecedenceAndPersistenceAsync()
     {
         listener.Stop();
     }
+}
+
+static Task WintunNatIcmpForwardAndReplyAsync()
+{
+    var tunV4 = IPAddress.Parse("172.19.0.1");
+    var peerV4 = IPAddress.Parse("172.19.0.2");
+    var tunV6 = IPAddress.Parse("fdfe:dcba:9876::1");
+    var peerV6 = IPAddress.Parse("fdfe:dcba:9876::2");
+    var nat = new PacketNatEngine(tunV4, peerV4, tunV6, peerV6, 40001, 40002);
+    var rstBuf = new byte[64];
+    PacketPolicyEvaluator unusedEval = (_, _, _, _, _, _) =>
+        throw new InvalidOperationException("ICMP should not invoke TCP/UDP policy evaluator.");
+
+    // 1. IPv4 ICMP Echo Request -> PacketAction.ForwardIcmp with TTL & DF preserved
+    var targetV4 = IPAddress.Parse("1.1.1.1");
+    var v4EchoReq = new byte[20 + 8 + 8];
+    v4EchoReq[0] = 0x45;
+    BinaryPrimitives.WriteUInt16BigEndian(v4EchoReq.AsSpan(2, 2), (ushort)v4EchoReq.Length);
+    v4EchoReq[6] = 0x40; // DF
+    v4EchoReq[8] = 15;   // TTL (e.g. tracert hop)
+    v4EchoReq[9] = 1;    // ICMP
+    tunV4.GetAddressBytes().CopyTo(v4EchoReq, 12);
+    targetV4.GetAddressBytes().CopyTo(v4EchoReq, 16);
+    v4EchoReq[20] = 8;   // Echo Request
+    v4EchoReq[21] = 0;
+    BinaryPrimitives.WriteUInt16BigEndian(v4EchoReq.AsSpan(24, 2), 0x1234);
+    BinaryPrimitives.WriteUInt16BigEndian(v4EchoReq.AsSpan(26, 2), 0x0007);
+    "ABCDEFGH"u8.CopyTo(v4EchoReq.AsSpan(28, 8));
+    BinaryPrimitives.WriteUInt16BigEndian(v4EchoReq.AsSpan(22, 2), PacketNatEngine.ComputeChecksum(v4EchoReq.AsSpan(20)));
+    BinaryPrimitives.WriteUInt16BigEndian(v4EchoReq.AsSpan(10, 2), PacketNatEngine.ComputeChecksum(v4EchoReq.AsSpan(0, 20)));
+
+    var actV4 = nat.ProcessPacket(v4EchoReq, unusedEval, rstBuf, out _, out _, out var icmpV4);
+    Check(actV4 == PacketAction.ForwardIcmp && !icmpV4.IsIpv6 && icmpV4.DestinationAddress.Equals(targetV4) &&
+          icmpV4.Ttl == 15 && icmpV4.DontFragment && icmpV4.IcmpOffset == 20 && icmpV4.IcmpLength == 16,
+        $"Unexpected IPv4 ICMP forward result: {actV4}, dst={icmpV4.DestinationAddress}, ttl={icmpV4.Ttl}.");
+
+    // 2. IPv4 multicast & non-Echo ICMP must be dropped
+    var v4Multicast = (byte[])v4EchoReq.Clone();
+    IPAddress.Parse("224.0.0.1").GetAddressBytes().CopyTo(v4Multicast, 16);
+    Check(nat.ProcessPacket(v4Multicast, unusedEval, rstBuf, out _, out _, out _) == PacketAction.Drop,
+        "IPv4 multicast ICMP must be dropped.");
+    var v4NonEcho = (byte[])v4EchoReq.Clone();
+    v4NonEcho[20] = 13; // Timestamp request
+    Check(nat.ProcessPacket(v4NonEcho, unusedEval, rstBuf, out _, out _, out _) == PacketAction.Drop,
+        "Non-Echo ICMPv4 must be dropped.");
+
+    // 3. IPv4 Echo Reply matching & BuildIcmpReplyPacket checksum verification
+    var rawReplyV4 = new byte[20 + 16];
+    rawReplyV4[0] = 0x45;
+    BinaryPrimitives.WriteUInt16BigEndian(rawReplyV4.AsSpan(2, 2), (ushort)rawReplyV4.Length);
+    rawReplyV4[8] = 57;
+    rawReplyV4[9] = 1;
+    targetV4.GetAddressBytes().CopyTo(rawReplyV4, 12);
+    IPAddress.Parse("192.168.1.50").GetAddressBytes().CopyTo(rawReplyV4, 16);
+    rawReplyV4[20] = 0; // Echo Reply
+    BinaryPrimitives.WriteUInt16BigEndian(rawReplyV4.AsSpan(24, 2), 0x1234);
+    BinaryPrimitives.WriteUInt16BigEndian(rawReplyV4.AsSpan(26, 2), 0x0007);
+    "ABCDEFGH"u8.CopyTo(rawReplyV4.AsSpan(28, 8));
+
+    Check(WintunTunnelEngine.TryMatchIcmpV4Reply(rawReplyV4, targetV4, 0x1234, 0x0007, out var rSrc, out var rTtl, out var rOff, out var rLen) &&
+          rSrc.Equals(targetV4) && rTtl == 57 && rOff == 20 && rLen == 16,
+        "TryMatchIcmpV4Reply failed to match valid Echo Reply.");
+    Check(!WintunTunnelEngine.TryMatchIcmpV4Reply(rawReplyV4, targetV4, 0x1234, 0x0008, out _, out _, out _, out _),
+        "TryMatchIcmpV4Reply must reject mismatched sequence.");
+
+    var outBuf = new byte[256];
+    var builtLen = nat.BuildIcmpReplyPacket(false, rSrc, rTtl, rawReplyV4.AsSpan(rOff, rLen), outBuf);
+    Check(builtLen == 36, $"Expected 36-byte IPv4 ICMP reply, got {builtLen}.");
+    Check(PacketNatEngine.ComputeChecksum(outBuf.AsSpan(0, 20)) == 0, "IPv4 reply header checksum invalid.");
+    Check(PacketNatEngine.ComputeChecksum(outBuf.AsSpan(20, 16)) == 0, "ICMPv4 reply checksum invalid.");
+    Check(new IPAddress(outBuf.AsSpan(12, 4)).Equals(targetV4) && new IPAddress(outBuf.AsSpan(16, 4)).Equals(tunV4),
+        "IPv4 ICMP reply addressing mismatch.");
+
+    // 4. IPv4 Time Exceeded (tracert hop) matching + embedded original source IP rewrite to TunnelIpv4
+    var hopIp = IPAddress.Parse("10.0.0.1");
+    var rawTimeEx = new byte[20 + 8 + 20 + 8];
+    rawTimeEx[0] = 0x45;
+    BinaryPrimitives.WriteUInt16BigEndian(rawTimeEx.AsSpan(2, 2), (ushort)rawTimeEx.Length);
+    rawTimeEx[8] = 64;
+    rawTimeEx[9] = 1;
+    hopIp.GetAddressBytes().CopyTo(rawTimeEx, 12);
+    IPAddress.Parse("192.168.1.50").GetAddressBytes().CopyTo(rawTimeEx, 16);
+    rawTimeEx[20] = 11; // Time Exceeded
+    rawTimeEx[21] = 0;
+    // Embedded original IPv4 header + 8 bytes ICMP Echo Request
+    rawTimeEx[28] = 0x45;
+    BinaryPrimitives.WriteUInt16BigEndian(rawTimeEx.AsSpan(30, 2), 36);
+    rawTimeEx[37] = 1;
+    IPAddress.Parse("192.168.1.50").GetAddressBytes().CopyTo(rawTimeEx, 40); // physical NIC src
+    targetV4.GetAddressBytes().CopyTo(rawTimeEx, 44);
+    rawTimeEx[48] = 8; // original Echo Request
+    BinaryPrimitives.WriteUInt16BigEndian(rawTimeEx.AsSpan(52, 2), 0x1234);
+    BinaryPrimitives.WriteUInt16BigEndian(rawTimeEx.AsSpan(54, 2), 0x0007);
+
+    Check(WintunTunnelEngine.TryMatchIcmpV4Reply(rawTimeEx, targetV4, 0x1234, 0x0007, out var hopSrc, out _, out var tOff, out var tLen) &&
+          hopSrc.Equals(hopIp),
+        "TryMatchIcmpV4Reply failed to match Time Exceeded.");
+    var builtTeLen = nat.BuildIcmpReplyPacket(false, hopSrc, 64, rawTimeEx.AsSpan(tOff, tLen), outBuf);
+    Check(builtTeLen == 56, $"Expected 56-byte Time Exceeded packet, got {builtTeLen}.");
+    Check(new IPAddress(outBuf.AsSpan(20 + 8 + 12, 4)).Equals(tunV4),
+        "Quoted IPv4 source inside Time Exceeded must be rewritten to TunnelIpv4.");
+    Check(PacketNatEngine.ComputeChecksum(outBuf.AsSpan(28, 20)) == 0, "Quoted IPv4 header checksum invalid.");
+    Check(PacketNatEngine.ComputeChecksum(outBuf.AsSpan(20, 36)) == 0, "Outer ICMPv4 Time Exceeded checksum invalid.");
+
+    // 5. IPv6 ICMPv6 Echo Request -> PacketAction.ForwardIcmp, link-local dropped, Echo Reply built with valid checksum
+    var targetV6 = IPAddress.Parse("2606:4700:4700::1111");
+    var v6EchoReq = new byte[40 + 12];
+    v6EchoReq[0] = 0x60;
+    BinaryPrimitives.WriteUInt16BigEndian(v6EchoReq.AsSpan(4, 2), 12);
+    v6EchoReq[6] = 58; // ICMPv6
+    v6EchoReq[7] = 32;
+    tunV6.GetAddressBytes().CopyTo(v6EchoReq, 8);
+    targetV6.GetAddressBytes().CopyTo(v6EchoReq, 24);
+    v6EchoReq[40] = 128; // Echo Request
+    BinaryPrimitives.WriteUInt16BigEndian(v6EchoReq.AsSpan(44, 2), 0x5678);
+    BinaryPrimitives.WriteUInt16BigEndian(v6EchoReq.AsSpan(46, 2), 0x0002);
+
+    var actV6 = nat.ProcessPacket(v6EchoReq, unusedEval, rstBuf, out _, out _, out var icmpV6);
+    Check(actV6 == PacketAction.ForwardIcmp && icmpV6.IsIpv6 && icmpV6.DestinationAddress.Equals(targetV6) &&
+          icmpV6.Ttl == 32 && icmpV6.IcmpOffset == 40 && icmpV6.IcmpLength == 12,
+        $"Unexpected IPv6 ICMP forward result: {actV6}.");
+
+    var v6LinkLocal = (byte[])v6EchoReq.Clone();
+    IPAddress.Parse("fe80::1").GetAddressBytes().CopyTo(v6LinkLocal, 24);
+    Check(nat.ProcessPacket(v6LinkLocal, unusedEval, rstBuf, out _, out _, out _) == PacketAction.Drop,
+        "IPv6 link-local ICMPv6 must be dropped.");
+
+    var rawReplyV6 = new byte[12];
+    rawReplyV6[0] = 129; // Echo Reply
+    BinaryPrimitives.WriteUInt16BigEndian(rawReplyV6.AsSpan(4, 2), 0x5678);
+    BinaryPrimitives.WriteUInt16BigEndian(rawReplyV6.AsSpan(6, 2), 0x0002);
+    Check(WintunTunnelEngine.TryMatchIcmpV6Reply(rawReplyV6, targetV6, targetV6, 0x5678, 0x0002),
+        "TryMatchIcmpV6Reply failed to match valid IPv6 Echo Reply.");
+    var builtV6Len = nat.BuildIcmpReplyPacket(true, targetV6, 64, rawReplyV6, outBuf);
+    Check(builtV6Len == 52, $"Expected 52-byte IPv6 ICMP reply, got {builtV6Len}.");
+    Check(PacketNatEngine.ComputeIpv6L4Checksum(outBuf.AsSpan(8, 16), outBuf.AsSpan(24, 16), 58, outBuf.AsSpan(40, 12)) == 0,
+        "ICMPv6 reply checksum invalid.");
+
+    return Task.CompletedTask;
+}
+
+static async Task DomainFilterModeIncludeAndExcludeAsync()
+{
+    var proxyId = Guid.NewGuid();
+    var proxy = new ProxyDefinition(proxyId, "FR1", ProxyProtocol.Socks5, "127.0.0.1", 7001, false);
+    var chrome = new ProcessIdentity(200, 2000, @"C:\Program Files\Google\Chrome\Application\chrome.exe", null);
+
+    // 1. IncludeOnly (whitelist): ONLY youtube.com goes Proxy; ya.ru and raw IP (null domain) go SystemDefault.
+    var includePolicy = PolicyCompiler.Compile(new PolicyDefinition(
+        1,
+        [new RuleDefinition(Guid.NewGuid(), 10, chrome.ExecutablePath, true, RouteAction.Proxy, proxyId,
+            DestinationDomains: ["youtube.com", "*.youtube.com"], DomainFilterMode: DomainFilterMode.IncludeOnly)],
+        [proxy]));
+
+    var incYt = includePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("142.250.74.206"), 443, TransportProtocol.Tcp, "www.youtube.com"));
+    Check(incYt.Action == RouteAction.Proxy && incYt.ProxyId == proxyId, $"IncludeOnly should proxy www.youtube.com, got {incYt}.");
+    var incYa = includePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("77.88.55.242"), 443, TransportProtocol.Tcp, "ya.ru"));
+    Check(incYa.Action == RouteAction.SystemDefault, $"IncludeOnly should skip ya.ru, got {incYa}.");
+    var incNull = includePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp, null));
+    Check(incNull.Action == RouteAction.SystemDefault, $"IncludeOnly should skip unknown/null domain, got {incNull}.");
+
+    // 2. Exclude (all except listed): *.ru & gosuslugi.ru skip rule (Direct/SystemDefault); youtube.com and raw IP go Proxy!
+    var excludePolicyDef = new PolicyDefinition(
+        2,
+        [new RuleDefinition(Guid.NewGuid(), 10, chrome.ExecutablePath, true, RouteAction.Proxy, proxyId,
+            DestinationDomains: ["*.ru", "gosuslugi.ru"], DomainFilterMode: DomainFilterMode.Exclude)],
+        [proxy]);
+    var excludePolicy = PolicyCompiler.Compile(excludePolicyDef);
+
+    var excGosu = excludePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("109.207.1.1"), 443, TransportProtocol.Tcp, "gosuslugi.ru"));
+    Check(excGosu.Action == RouteAction.SystemDefault, $"Exclude should skip gosuslugi.ru, got {excGosu}.");
+    var excSub = excludePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("77.88.55.242"), 443, TransportProtocol.Tcp, "mail.ya.ru"));
+    Check(excSub.Action == RouteAction.SystemDefault, $"Exclude should skip *.ru subdomain mail.ya.ru, got {excSub}.");
+    var excYt = excludePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("142.250.74.206"), 443, TransportProtocol.Tcp, "www.youtube.com"));
+    Check(excYt.Action == RouteAction.Proxy && excYt.ProxyId == proxyId, $"Exclude should proxy non-excluded www.youtube.com, got {excYt}.");
+    var excNull = excludePolicy.Evaluate(new ConnectionRequest(chrome, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp, null));
+    Check(excNull.Action == RouteAction.Proxy && excNull.ProxyId == proxyId, $"Exclude should proxy raw-IP/non-TLS traffic, got {excNull}.");
+
+    // 3. SQLite PolicyStore persists DomainFilterMode.Exclude cleanly
+    var tmpDb = Path.Combine(Path.GetTempPath(), $"approute-dommode-{Guid.NewGuid():N}.db");
+    try
+    {
+        var store = new PolicyStore(tmpDb);
+        await store.InitializeAsync();
+        await store.SavePendingAsync(excludePolicyDef);
+        await store.MarkAppliedAsync(excludePolicyDef.Generation);
+
+        var reopened = new PolicyStore(tmpDb);
+        await reopened.InitializeAsync();
+        var restored = await reopened.LoadAppliedAsync();
+        Check(restored is not null && restored.Rules.Count == 1 && restored.Rules[0].DomainFilterMode == DomainFilterMode.Exclude,
+            "PolicyStore failed to round-trip DomainFilterMode.Exclude.");
+    }
+    finally
+    {
+        if (File.Exists(tmpDb)) File.Delete(tmpDb);
+    }
+}
+
+static Task TrafficTelemetryPersistenceAndRolloverAsync()
+{
+    var proxyId = Guid.NewGuid();
+    var todayStr = DateTime.Now.ToString("yyyy-MM-dd");
+    var yesterdayStr = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
+
+    var sameDayJson = JsonSerializer.Serialize(new
+    {
+        DateKey = todayStr,
+        Routes = new object[]
+        {
+            new { RouteKey = "DIRECT", TodaySent = 1000L, TodayReceived = 4000L, AllTimeSent = 5000L, AllTimeReceived = 20000L },
+            new { RouteKey = proxyId.ToString("D"), TodaySent = 2000L, TodayReceived = 8000L, AllTimeSent = 12000L, AllTimeReceived = 48000L }
+        },
+        Apps = new object[]
+        {
+            new
+            {
+                ProcessName = "chrome.exe",
+                ExecutablePath = @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                LastRouteName = "RU1-FR1",
+                TodaySent = 2000L,
+                TodayReceived = 8000L,
+                TodayProxied = 10000L,
+                TodayDirect = 0L,
+                AllTimeSent = 12000L,
+                AllTimeReceived = 48000L,
+                AllTimeProxied = 55000L,
+                AllTimeDirect = 5000L
+            }
+        }
+    });
+
+    var engine = new WintunTunnelEngine();
+    engine.LoadTrafficState(sameDayJson);
+    var snap = engine.GetTrafficSnapshot();
+
+    Check(snap.TotalBytesSent == 3000 && snap.TotalBytesReceived == 12000, $"Same-day totals mismatch: sent={snap.TotalBytesSent}, recv={snap.TotalBytesReceived}");
+    Check(snap.AllTimeTotalSent == 17000 && snap.AllTimeTotalReceived == 68000, $"All-time totals mismatch: sent={snap.AllTimeTotalSent}, recv={snap.AllTimeTotalReceived}");
+    Check(snap.TopApps.Count == 1 && snap.TopApps[0].ProcessName == "chrome.exe" && snap.TopApps[0].LastRouteName == "RU1-FR1", "App bucket not restored.");
+    Check(snap.TopApps[0].AllTimeProxiedBytes == 55000 && snap.TopApps[0].AllTimeDirectBytes == 5000, "App all-time split mismatch.");
+
+    // Export and reload into fresh engine
+    var exported = engine.ExportTrafficStateJson();
+    Check(!string.IsNullOrWhiteSpace(exported), "ExportTrafficStateJson returned empty.");
+    var engine2 = new WintunTunnelEngine();
+    engine2.LoadTrafficState(exported);
+    var snap2 = engine2.GetTrafficSnapshot();
+    Check(snap2.TotalBytesReceived == 12000 && snap2.AllTimeTotalReceived == 68000, "Export -> Load round-trip mismatch.");
+
+    // Yesterday's snapshot must zero Today while preserving All-Time!
+    var rolloverJson = sameDayJson.Replace(todayStr, yesterdayStr, StringComparison.Ordinal);
+    var engine3 = new WintunTunnelEngine();
+    engine3.LoadTrafficState(rolloverJson);
+    var snap3 = engine3.GetTrafficSnapshot();
+    Check(snap3.TotalBytesSent == 0 && snap3.TotalBytesReceived == 0, $"Expected zero Today totals after day rollover, got {snap3.TotalBytesSent}/{snap3.TotalBytesReceived}.");
+    Check(snap3.AllTimeTotalSent == 17000 && snap3.AllTimeTotalReceived == 68000, "Day rollover must preserve All-Time totals.");
+    Check(snap3.TopApps.Count == 1 && snap3.TopApps[0].BytesReceived == 0 && snap3.TopApps[0].AllTimeBytesReceived == 48000, "App day rollover mismatch.");
+
+    // ResetTrafficStats must clear both Today and All-Time
+    engine2.ResetTrafficStats();
+    var snapReset = engine2.GetTrafficSnapshot();
+    Check(snapReset.TotalBytesReceived == 0 && snapReset.AllTimeTotalReceived == 0 && snapReset.TopApps.Count == 0, "ResetTrafficStats did not clear all counters.");
+
+    return Task.CompletedTask;
 }
 
 sealed class FakeAdapterDnsBackend(params AdapterDnsState[] initial) : IAdapterDnsBackend

@@ -631,3 +631,121 @@
     - `AppRoute-0.9.12-win-x64.msi` (`4.12 MB`, `SHA-256: 8104382631F8C51A38167A2960308C13F1552AA6622A943971A4157B15B695F7`)
     - `AppRoute-0.9.12-win-x64.zip` (`3.12 MB`, `SHA-256: 7E15421DE35F7155148A31D47BFE87B65FDFFECE4961B1FD28B9403EF45D16F0`)
 - Точка возобновления: релиз `0.9.12` готов к установке, запушен в `develop` и `main`.
+
+## 18.12.2026, 15:52 МСК, поддержка ICMP (ping и tracert), аудит сохранения и устранение гонок UI/сервиса (ветка develop)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Цель:
+  1. Реализовать проброс ICMP Echo Request/Reply и ICMP Time Exceeded / Destination Unreachable (IPv4 и IPv6) через физический сетевой интерфейс (`IP_UNICAST_IF` / `IPV6_UNICAST_IF`), чтобы `ping` и `tracert` работали через `AppRoute-TUN` в режиме `Direct`, но отбрасывались при `Block` (Kill Switch) и `Proxy` (защита от утечки реального IP).
+  2. Провести полный аудит механизмов сохранения/применения политики, DNS, прокси и локальных настроек UI и устранить гонки синхронизации.
+- Изменения:
+  - [src/AppRoute.Wintun/PacketNatEngine.cs](src/AppRoute.Wintun/PacketNatEngine.cs): добавлены `PacketAction.ForwardIcmp`, структура `IcmpForwardPacket`, разбор ICMPv4 Echo Request (type 8) и ICMPv6 Echo Request (type 128) с отсечением multicast/loopback/link-local, а также `BuildIcmpReplyPacket` с пересчетом контрольных сумм и подменой исходного IP во вложенном заголовке при `Time Exceeded` / `Destination Unreachable` (для корректной работы `tracert`).
+  - [src/AppRoute.Wintun/WintunTunnelEngine.cs](src/AppRoute.Wintun/WintunTunnelEngine.cs): добавлен асинхронный ICMP-relay (`icmpQueue` + `icmpConcurrency` до 32 одновременных проб) с привязкой к физическому интерфейсу (`IP_UNICAST_IF` / `IPV6_UNICAST_IF`), сохранением TTL и флага DF, корреляцией Echo Reply и `Time Exceeded` / `Destination Unreachable`; ICMP пробрасывается только при `DefaultRouteAction == Direct/SystemDefault` и не `FailClosed`. В `UpdatePolicy` добавлен разрыв существующих прямых TCP-потоков и `directUdpSessions` при активации `All Applications = Proxy` (не только `Block`).
+  - [src/AppRoute.UI/ViewModels/MainViewModel.cs](src/AppRoute.UI/ViewModels/MainViewModel.cs): устранена гонка сохранений при быстрых кликах по `Proxy` / `Direct` / `Block` и фоновому 2-секундному `RefreshAsync` - добавлена сериализация `ApplyPolicyAsync` через `policyApplyGate` (`SemaphoreSlim`), строго монотонный счетчик `lastSentPolicyGeneration`, немедленная фиксация `loadedPolicy` при успешном IPC-ответе (без зависимости от пропускаемого `RefreshAsync`), проверка `bool`-результата `ApplyPolicyAsync` во всех вызывающих методах (`SetRuleActionAsync`, `CommitDraftProxyAsync`, `AddDiscoveredProxyAsync`, `SaveProxySecretAsync`, `DeleteProxySecretAsync`, `SyncCompanionAsync`), автоматическая пересинхронизация при рассинхроне `PolicyGeneration` в `RefreshAsync`, сериализация DNS-операций через `dnsApplyGate`, гидратация полной конфигурации DNS (`DohHost`, `Port`, `Path`, `BootstrapIp`, `ProxyId`, `ApplyHostAdapterDns`, `EnforceWfpPortGuard`, `SplitDnsRules`) при подключении UI, а также сохранение выбранного `ProxyId` в `rulePreferredProxies` при смене в выпадающем списке.
+  - [src/AppRoute.Contracts/IpcModels.cs](src/AppRoute.Contracts/IpcModels.cs) и [src/AppRoute.Service/Program.cs](src/AppRoute.Service/Program.cs): `GetDnsStatus` теперь возвращает также сохраненную `DnsConfiguration` (`IpcResponse.DnsConfig`).
+  - [src/AppRoute.Storage/PolicyStore.cs](src/AppRoute.Storage/PolicyStore.cs): в транзакции `MarkAppliedAsync` добавлена очистка старых архивных поколений политики сверх последних 50 записей.
+  - [src/AppRoute.UI/UiPreferencesStore.cs](src/AppRoute.UI/UiPreferencesStore.cs) и [src/AppRoute.Proxy/ProxyDiscovery.cs](src/AppRoute.Proxy/ProxyDiscovery.cs): запись `ui-preferences.json` и `discovered-proxies.json` переведена на атомарную запись через `.tmp` + `File.Move(..., overwrite: true)` под блокировкой.
+  - [tests/AppRoute.Tests/Program.cs](tests/AppRoute.Tests/Program.cs): добавлен unit-тест `WintunNatIcmpForwardAndReplyAsync`.
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx -c Release`: `0` предупреждений, `0` ошибок.
+  - `AppRoute.Tests.exe`: `49/49 passed`.
+  - Живой тест через `AppRoute-TUN` (`Prefix=0.0.0.0/1 NextHop=172.19.0.2 ifIndex=10`):
+    - `Direct`: `ping` `3/3 (0% loss)`, `tracert` прошел оба хопа (`192.168.64.1` -> целевой хост).
+    - `All Applications = Block`: `ping` `0/2 (100% loss)`.
+    - `All Applications = Proxy`: `ping` `0/2 (100% loss)` (без утечки реального IP).
+    - Возврат в `Direct`: `ping` `2/2 (0% loss)`.
+- Точка возобновления: код готов в `develop`, осталось по подтверждению пользователя собрать `v0.9.13` MSI и запушить в `develop` / `main`.
+
+## 18.12.2026, 16:18 МСК, светлая пастельная палитра кнопок, живая локализация EN / RU и сборка v0.9.13 (ветка develop)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Изменения:
+  - [src/AppRoute.UI/Themes/LightTheme.xaml](src/AppRoute.UI/Themes/LightTheme.xaml), [src/AppRoute.UI/Themes/DarkTheme.xaml](src/AppRoute.UI/Themes/DarkTheme.xaml), [src/AppRoute.UI/App.xaml](src/AppRoute.UI/App.xaml):
+    - В светлой теме ("Nordic Crystal") тяжёлые тёмно-насыщенные кнопки переведены на единую лёгкую пастельную палитру: зелёные (`#D1FAE5` / hover `#A7F3D0` / граница `#34D399` / текст `#065F46`), голубые (`#E0F2FE` / hover `#BAE6FD` / граница `#38BDF8` / текст `#075985`), красные (`#FEE2E2` / граница `#F87171` / текст `#991B1B`), янтарные (`#FEF3C7` / текст `#92400E`).
+    - Исправлено наследование `Foreground` внутри шаблонов `Button` / `PrimaryButton` / `CyanButton` / `DangerButton` в WPF (раньше глобальный стиль `TextBlock` перебивал цвет текста кнопок на тёмный).
+  - [src/AppRoute.UI/Localization/Strings.en.xaml](src/AppRoute.UI/Localization/Strings.en.xaml), [src/AppRoute.UI/Localization/Strings.ru.xaml](src/AppRoute.UI/Localization/Strings.ru.xaml), [src/AppRoute.UI/LocalizationManager.cs](src/AppRoute.UI/LocalizationManager.cs), [src/AppRoute.UI/UiPreferencesStore.cs](src/AppRoute.UI/UiPreferencesStore.cs):
+    - Реализовано мгновенное переключение языка `EN | RU` без перезапуска с сохранением в `ui-preferences.json` и обновлением меню трея.
+  - [src/AppRoute.UI/MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml), [src/AppRoute.UI/ViewModels/MainViewModel.cs](src/AppRoute.UI/ViewModels/MainViewModel.cs), [src/AppRoute.UI/App.xaml.cs](src/AppRoute.UI/App.xaml.cs), [src/AppRoute.UI/DomainsEditorWindow.xaml](src/AppRoute.UI/DomainsEditorWindow.xaml), [src/AppRoute.UI/FallbackProxiesWindow.xaml](src/AppRoute.UI/FallbackProxiesWindow.xaml), [src/AppRoute.UI/ProcessPickerWindow.xaml](src/AppRoute.UI/ProcessPickerWindow.xaml):
+    - Добавлен компактный тумблер `EN | RU` в футере слева от переключателя темы (`Auto | Dark | Light`), а также выбор языка в разделе `Settings`. Переведены все вкладки, кнопки, заголовки таблиц, подписи `All Applications`, диалоги и контекстное меню трея; версия в футере обновлена до `v0.9.13`.
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx -c Release`: `0` предупреждений, `0` ошибок; `AppRoute.Tests.exe`: `49/49 passed`.
+  - Живой WPF-тест `THEME_AND_LOC_SMOKE_PASS`: проверены пастельные токены светлой темы (`#FFD1FAE5` / `#FF065F46`, `#FFE0F2FE` / `#FF075985`, `#FFFEE2E2` / `#FF991B1B`), мгновенное переключение `EN -> RU -> EN` (включая `GlobalRoute`, все 3 диалога и сохранение `Language=Ru` в `ui-preferences.json`).
+  - Сборка и тихая установка `AppRoute-0.9.13-win-x64.msi`: `exit=0`, `elapsed=4.07s`, `AppRouteLabService=Running`.
+  - Артефакты `0.9.13` в `releases\`:
+    - `AppRoute-0.9.13-win-x64.msi` (`4.14 MB`, `SHA-256: C607975FAE8E22C3BE48DEA4AE0544E6A8A4039E438C5BD5CA9BED31E6E18F54`)
+    - `AppRoute-0.9.13-win-x64.zip` (`3.14 MB`, `SHA-256: C2896EC44FF3E5E59F4BDD9CC706C85BA79A06692A192E636DFD839F3C41186A`)
+- Точка возобновления: релиз `0.9.13` собран и проверен в `AppRoute-Lab`, готов к установке и пушу в `develop` / `main`.
+
+## 18.12.2026, 16:35 МСК, режим доменного фильтра (Только указанные / Кроме указанных) и наглядный UX охвата в таблице правил (ветка develop, v0.9.14)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Изменения:
+  - [src/AppRoute.Contracts/Models.cs](src/AppRoute.Contracts/Models.cs): добавлен enum `DomainFilterMode` (`IncludeOnly = 0`, `Exclude = 1`) и обратно совместимое поле `RuleDefinition.DomainFilterMode` (по умолчанию `IncludeOnly`).
+  - [src/AppRoute.Core/PolicyCompiler.cs](src/AppRoute.Core/PolicyCompiler.cs): поддержаны оба режима в `CompiledPolicy.Evaluate` (`IncludeOnly` - правило срабатывает только при совпадении домена; `Exclude` - правило срабатывает на весь трафик, кроме совпавших доменов, включая non-TLS/IP-соединения).
+  - [src/AppRoute.Wintun/WintunTunnelEngine.cs](src/AppRoute.Wintun/WintunTunnelEngine.cs): при наличии любых доменных правил (`IncludeOnly` или `Exclude`) TCP всегда откладывается до чтения TLS SNI / HTTP Host, а QUIC (`UDP 443`) сбрасывается для перехода браузера на TCP TLS 443.
+  - [src/AppRoute.UI/MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml), [src/AppRoute.UI/ViewModels/MainViewModel.cs](src/AppRoute.UI/ViewModels/MainViewModel.cs), [src/AppRoute.UI/DomainsEditorWindow.xaml](src/AppRoute.UI/DomainsEditorWindow.xaml), [src/AppRoute.UI/DomainsEditorWindow.xaml.cs](src/AppRoute.UI/DomainsEditorWindow.xaml.cs), [src/AppRoute.UI/Localization/Strings.en.xaml](src/AppRoute.UI/Localization/Strings.en.xaml), [src/AppRoute.UI/Localization/Strings.ru.xaml](src/AppRoute.UI/Localization/Strings.ru.xaml):
+    - Колонка переименована в `SCOPE (SNI)` / `ОХВАТ (SNI)` с тремя чётко различимыми состояниями: `All traffic` / `Весь трафик` (серый), `Only N` / `Только N` (бирюзовый бейдж), `Except N` / `Кроме N` (янтарный бейдж).
+    - Кнопки режима в строке показывают счётчик охвата: `Proxy` / `Прокси` (целиком), `Proxy (3)` / `Прокси (3)` (только 3 домена), `Proxy (-3)` / `Прокси (-3)` (всё, кроме 3 доменов).
+    - В `DomainsEditorWindow` добавлен переключатель `"Only listed domains"` / `"All traffic except listed"` (`"Только указанные домены"` / `"Весь трафик, кроме указанных"`) с живым пояснением; версия в футере обновлена до `v0.9.14`.
+  - [tests/AppRoute.Tests/Program.cs](tests/AppRoute.Tests/Program.cs): добавлен тест #50 `DomainFilterModeIncludeAndExcludeAsync` (включая сохранение в SQLite).
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx -c Release`: `0` предупреждений, `0` ошибок; `AppRoute.Tests.exe`: `50/50 passed`.
+  - Тихая установка `AppRoute-0.9.14-win-x64.msi`: `exit=0`, `elapsed=5.06s`, `AppRouteLabService=Running`.
+  - Артефакты `0.9.14` в `releases\`:
+    - `AppRoute-0.9.14-win-x64.msi` (`4.14 MB`, `SHA-256: DAD0ABA85BFD78D8A5F52BA96D8134B0B65959670F1C7C857DA9FBAC80AE2FE0`)
+    - `AppRoute-0.9.14-win-x64.zip` (`3.14 MB`, `SHA-256: 9D1555EBA4E0DC21029327514B2A20DE831EB33B7846BE2152EDC2CEFF81E71B`)
+- Точка возобновления: релиз `0.9.14` собран и проверен в `AppRoute-Lab`, готов к установке и пушу в `develop` / `main`.
+
+## 18.12.2026, 17:09 МСК, UI-полировка v0.9.15: подпись цели под охватом доменов, сворачиваемый Route Preview и чистая шапка статуса (ветка develop)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Изменения:
+  - [src/AppRoute.UI/ViewModels/MainViewModel.cs](src/AppRoute.UI/ViewModels/MainViewModel.cs) и [src/AppRoute.UI/MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml):
+    - Под бейджем `Только N` / `Кроме N` в колонке `ОХВАТ (SNI)` добавлена компактная подпись реального назначения (например, `в RU1-FR1`, `3 -> напрямую`, `3 -> RU1-FR1`, `блок`, либо предупреждение `⚠ всё напрямую`, если правило совпадает с `Все приложения`).
+    - Выпадающий список `ПРОКСИ` приглушается (`Opacity=0.48`), когда режим строки или `Все приложения` не `Прокси`.
+    - Панель `Тест IP / Порт` (`Route Preview`) свёрнута по умолчанию в аккуратный переключатель `▸ Проверка маршрута` справа в шапке блока `// ДОБАВИТЬ ПРИЛОЖЕНИЕ`.
+    - Из верхней шапки убраны технические строки `Policy generation <ticks> active;` и длинный SID `S-1-5-21-...`; заголовки и описания шапки локализованы для `EN | RU` (строка роли показывается только в режиме без прав администратора). Версия в футере обновлена до `v0.9.15`.
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx -c Release`: `0` предупреждений, `0` ошибок; `AppRoute.Tests.exe`: `50/50 passed`.
+  - Тихая установка `AppRoute-0.9.15-win-x64.msi`: `exit=0`, `elapsed=5.08s`, `AppRouteLabService=Running`.
+  - Артефакты `0.9.15` в `releases\`:
+    - `AppRoute-0.9.15-win-x64.msi` (`4.14 MB`, `SHA-256: 63295E427CAB916493CD03A514695164F0ECA55CF2B755719068777EC37EAC0E`)
+    - `AppRoute-0.9.15-win-x64.zip` (`3.15 MB`, `SHA-256: 5B82B08D7010A87925EB8C132CEF04F56EFB687A7C604AA02136FE0DE6D78370`)
+- Точка возобновления: финальный `0.9.15` собран и проверен в `AppRoute-Lab`, готов к установке и пушу в `develop` / `main`.
+
+## 18.12.2026, 17:15 МСК, новый интерактивный Dashboard с графиками трафика и группировка Активности по приложениям (ветка develop, v0.9.16)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Цель: полностью переработать вкладки `Обзор` (`Dashboard`) и `Активность` (`Activity`) в живую, наглядную и полезную панель сетевой телеметрии с сохранением статистики (За сегодня и Всего) в SQLite.
+- Изменения:
+  - [src/AppRoute.Contracts/IpcModels.cs](src/AppRoute.Contracts/IpcModels.cs): добавлены `RouteTrafficDto`, `AppTrafficDto`, `TrafficSnapshotDto` (счётчики За сегодня и Всего, разбивка Proxy/Direct, последний маршрут) и поле `Traffic` в `IpcResponse`.
+  - [src/AppRoute.Wintun/WintunTunnelEngine.cs](src/AppRoute.Wintun/WintunTunnelEngine.cs), [src/AppRoute.Service/RoutingBackends.cs](src/AppRoute.Service/RoutingBackends.cs), [src/AppRoute.Service/Program.cs](src/AppRoute.Service/Program.cs):
+    - Внедрены lock-free (`Interlocked`) счётчики трафика (За сегодня и Всего) по каждому маршруту (`Direct` + каждый прокси) и каждому приложению (лимит 256 бакетов) на всех 4 путях (Proxied/Direct TCP и UDP) с автоматическим суточным сбросом в полночь (сохраняя Всего).
+    - Реализовано сохранение телеметрии `"traffic_totals_v1"` в SQLite `app_settings` каждые 30 сек и при остановке службы, загрузка при старте и команда IPC `ResetTrafficStats`.
+  - [src/AppRoute.UI/Controls/LiveTrafficChart.cs](src/AppRoute.UI/Controls/LiveTrafficChart.cs) и [src/AppRoute.UI/Controls/RouteDonutChart.cs](src/AppRoute.UI/Controls/RouteDonutChart.cs):
+    - Векторный график скорости (`LiveTrafficChart`) за последние 2 минуты с плавными кривыми, градиентной заливкой, авто-масштабом оси Y, переключением `Общая (↓ / ↑)` / `По маршрутам` и интерактивным перекрестием с подсказкой при наведении.
+    - Интерактивная кольцевая диаграмма (`RouteDonutChart`) по маршрутам с подсветкой сектора при наведении, автоматической адаптацией к темам `Dark Obsidian` и `Light Crystal`.
+  - [src/AppRoute.UI/ViewModels/MainViewModel.Telemetry.cs](src/AppRoute.UI/ViewModels/MainViewModel.Telemetry.cs), [src/AppRoute.UI/MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml), [src/AppRoute.UI/Localization/Strings.en.xaml](src/AppRoute.UI/Localization/Strings.en.xaml), [src/AppRoute.UI/Localization/Strings.ru.xaml](src/AppRoute.UI/Localization/Strings.ru.xaml):
+    - Вкладка `Обзор`: 4 KPI-карточки (скорость и пик, трафик за сегодня и всего с разбивкой Proxy/Direct, активные соединения, режим маршрутизации), график скорости, кольцевая диаграмма + полосы по маршрутам, блок `Топ приложений`, матрица здоровья системы + StrangeVPN + быстрые переходы и сброс счётчиков.
+    - Вкладка `Активность`: переключатель `По приложениям` (по умолчанию) | `Потоки`. В режиме `По приложениям` показаны иконка, приложение, активные потоки, маршрут, двухцветная шкала `Прокси / Прямой`, текущая скорость (`↓ / ↑`), суммарный трафик `За сегодня` и `Всего`, плюс поиск и сброс счётчиков. Режим `Потоки` сохраняет сырой лог соединений с `Разорвать выбранное` и `Очистить историю`.
+  - [tests/AppRoute.Tests/Program.cs](tests/AppRoute.Tests/Program.cs): добавлен тест #51 `TrafficTelemetryPersistenceAndRolloverAsync` (восстановление за сегодня/всего, сброс в полночь с сохранением Всего, `ResetTrafficStats`).
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx -c Release`: `0` предупреждений, `0` ошибок; `AppRoute.Tests.exe`: `51/51 passed`.
+  - Живой WPF-смоук с рендером скриншотов в `Dark`/`Light` и `RU`/`EN` (`UI_TELEMETRY_SMOKE_V3_PASS`, `SMOKE_EXIT=0`): проверена компоновка, отсутствие обрезаний и переключение режимов.
+  - Тихая установка `AppRoute-0.9.16-win-x64.msi`: служба `AppRouteLabService=Running`, `AppRoute.Cli.exe service-status` вернул `State=Ready Backend=Wintun RelayHealthy=1`.
+  - Артефакт `0.9.16` в `releases\`:
+    - `AppRoute-0.9.16-win-x64.msi` (`4.18 MB`, `SHA-256: BBF7C23F4FBEE2ECF6135C8A4C9EC6B680AB76D209F886ADBF5992F1C2C6FE8F`)
+- Точка возобновления: релиз `0.9.16` собран, визуально и функционально проверен в `AppRoute-Lab`, готов к установке и коммиту/пушу в `develop` / `main`.
+
+## 18.12.2026, 17:40 МСК, релиз AppRoute v1.0.0 (синхронизация develop и main + GitHub Release)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Изменения:
+  - Поднята версия продукта до `1.0.0` ([MainWindow.xaml](src/AppRoute.UI/MainWindow.xaml), [Program.cs](src/AppRoute.Service/Program.cs), [build-release-bundle.ps1](tools/build-release-bundle.ps1), [build-release-msi.ps1](tools/build-release-msi.ps1), [generate-msi-assets.ps1](tools/generate-msi-assets.ps1)) и актуализирован [README.md](README.md) под полный набор возможностей `v1.0.0` (Global TUN / Kill Switch, ICMP `ping`/`tracert`, режимы доменов `IncludeOnly` / `Exclude` + пресеты, живой Dashboard с графиками и кольцевой диаграммой, группировка Активности по приложениям с SQLite-статистикой За сегодня / Всего, светлая и тёмная темы, локализация `EN | RU`, 51 юнит-тест).
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx -c Release`: `0` предупреждений, `0` ошибок; `AppRoute.Tests.exe`: `51/51 passed`.
+  - Тихий апгрейд `0.9.16 -> 1.0.0` через `AppRoute-1.0.0-win-x64.msi`: `exit=0`, `7.09s`, `AppRouteLabService=Running`, `version.json = 1.0.0`, `AppRoute.Cli.exe service-status` -> `State=Ready Backend=Wintun RelayHealthy=1`.
+  - Артефакты `1.0.0` в `releases\`:
+    - `AppRoute-1.0.0-win-x64.msi` (`4.18 MB`, `SHA-256: 3547DB833FAD20B0FD214AFFC79C0B2A5F2BB95B3BC0D9569A100972B4A20D49`)
+    - `AppRoute-1.0.0-win-x64.zip` (`3.20 MB`, `SHA-256: 464F1499C20F20082B89A8BA361AB4143D848767ADE4720DE950360708A490DC`)
+- Точка возобновления: ветки `develop` и `main` синхронизированы на `v1.0.0`, тег и GitHub Release `v1.0.0` опубликованы.

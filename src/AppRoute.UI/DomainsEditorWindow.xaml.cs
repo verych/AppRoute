@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using AppRoute.Contracts;
 using AppRoute.Core;
 
 namespace AppRoute.UI;
@@ -23,13 +24,23 @@ public partial class DomainsEditorWindow : Window
     private LoadedDomainPresetCatalog loadedCatalog;
     private IReadOnlyList<DomainPresetService> allServices = [];
     private string activeCategoryFilter = FilterAll;
+    private DomainFilterMode selectedMode;
 
-    public DomainsEditorWindow(string appName, IEnumerable<string> initialDomains)
+    public DomainsEditorWindow(
+        string appName,
+        IEnumerable<string> initialDomains,
+        DomainFilterMode initialMode = DomainFilterMode.IncludeOnly)
     {
         InitializeComponent();
         DarkTitleBarHelper.Apply(this);
 
-        HeaderTitle.Text = $"// DOMAIN FILTER FOR {appName.ToUpperInvariant()}";
+        selectedMode = initialMode;
+        ModeIncludeRadio.IsChecked = initialMode == DomainFilterMode.IncludeOnly;
+        ModeExcludeRadio.IsChecked = initialMode == DomainFilterMode.Exclude;
+
+        HeaderTitle.Text = LocalizationManager.IsRussian
+            ? $"// ОХВАТ ДОМЕНОВ ДЛЯ {appName.ToUpperInvariant()}"
+            : $"// DOMAIN SCOPE FOR {appName.ToUpperInvariant()}";
 
         foreach (var d in initialDomains)
         {
@@ -45,11 +56,31 @@ public partial class DomainsEditorWindow : Window
 
         loadedCatalog = DomainPresetStore.LoadEffective();
         ApplyLoadedCatalog(loadedCatalog);
+        UpdateModeBanner();
 
         Loaded += (_, _) => PresetSearchBox.Focus();
     }
 
     public IReadOnlyList<string> ResultDomains => domains.ToList();
+    public DomainFilterMode ResultMode => selectedMode;
+
+    private void FilterModeRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ModeExcludeRadio is null || ModeDescriptionText is null) return;
+        selectedMode = ModeExcludeRadio.IsChecked == true
+            ? DomainFilterMode.Exclude
+            : DomainFilterMode.IncludeOnly;
+        UpdateModeBanner();
+        UpdateState();
+    }
+
+    private void UpdateModeBanner()
+    {
+        if (ModeDescriptionText is null) return;
+        ModeDescriptionText.Text = selectedMode == DomainFilterMode.Exclude
+            ? LocalizationManager.Get("LocDomainsDescExclude")
+            : LocalizationManager.Get("LocDomainsDescInclude");
+    }
 
     private void ApplyLoadedCatalog(LoadedDomainPresetCatalog loaded)
     {
@@ -376,17 +407,29 @@ public partial class DomainsEditorWindow : Window
 
         if (domains.Count == 0)
         {
-            CountLabel.Text = "All traffic (0 filters)";
+            CountLabel.Text = LocalizationManager.IsRussian
+                ? "Весь трафик приложения (0 фильтров)"
+                : "All traffic of this app (0 filters)";
         }
-        else if (fullPresets > 0)
+        else if (selectedMode == DomainFilterMode.Exclude)
         {
-            var presetWord = fullPresets == 1 ? "preset" : "presets";
-            var domainWord = domains.Count == 1 ? "domain" : "domains";
-            CountLabel.Text = $"{fullPresets} {presetWord} · {domains.Count} {domainWord}";
+            CountLabel.Text = LocalizationManager.IsRussian
+                ? (fullPresets > 0
+                    ? $"Весь трафик, КРОМЕ {domains.Count} дом. ({fullPresets} прес.)"
+                    : $"Весь трафик, КРОМЕ {domains.Count} дом.")
+                : (fullPresets > 0
+                    ? $"All traffic EXCEPT {domains.Count} domain(s) ({fullPresets} preset(s))"
+                    : $"All traffic EXCEPT {domains.Count} domain(s)");
         }
         else
         {
-            CountLabel.Text = domains.Count == 1 ? "1 domain filter" : $"{domains.Count} domain filters";
+            CountLabel.Text = LocalizationManager.IsRussian
+                ? (fullPresets > 0
+                    ? $"ТОЛЬКО {domains.Count} дом. ({fullPresets} прес.)"
+                    : $"ТОЛЬКО {domains.Count} дом.")
+                : (fullPresets > 0
+                    ? $"ONLY {domains.Count} domain(s) ({fullPresets} preset(s))"
+                    : $"ONLY {domains.Count} domain(s)");
         }
     }
 

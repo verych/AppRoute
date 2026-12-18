@@ -34,6 +34,10 @@ internal interface IRoutingBackend : IAsyncDisposable
     DriverStatus QueryStatus();
     ActiveConnectionDto[] GetActiveConnections();
     bool TryDisconnect(ulong connectionId);
+    TrafficSnapshotDto? GetTrafficSnapshot();
+    void ResetTrafficStats();
+    void LoadTrafficState(string? json);
+    string? ExportTrafficStateJson();
 }
 
 internal sealed class WintunRoutingBackend(ILogger logger) : IRoutingBackend
@@ -116,6 +120,10 @@ internal sealed class WintunRoutingBackend(ILogger logger) : IRoutingBackend
     public DriverStatus QueryStatus() => engine.GetStatusSnapshot();
     public ActiveConnectionDto[] GetActiveConnections() => engine.GetActiveConnections();
     public bool TryDisconnect(ulong connectionId) => engine.TryDisconnect(connectionId);
+    public TrafficSnapshotDto? GetTrafficSnapshot() => engine.GetTrafficSnapshot();
+    public void ResetTrafficStats() => engine.ResetTrafficStats();
+    public void LoadTrafficState(string? json) => engine.LoadTrafficState(json);
+    public string? ExportTrafficStateJson() => engine.ExportTrafficStateJson();
     public ValueTask DisposeAsync() => engine.DisposeAsync();
 }
 
@@ -336,6 +344,11 @@ internal sealed class WfpDriverRoutingBackend(ILogger logger) : IRoutingBackend
 
     public bool TryDisconnect(ulong connectionId) =>
         relay?.TryDisconnect(connectionId) ?? false;
+
+    public TrafficSnapshotDto? GetTrafficSnapshot() => null;
+    public void ResetTrafficStats() { }
+    public void LoadTrafficState(string? json) { }
+    public string? ExportTrafficStateJson() => null;
 
     public async ValueTask DisposeAsync()
     {

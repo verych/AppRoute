@@ -111,9 +111,11 @@ public static class PolicyCompiler
             var ports = portRanges.ToArray();
             if (ports.Any(p => p is null || p.Start == 0 || p.End < p.Start))
                 Fail("InvalidPortRange", "Destination port range is invalid.");
+            if (!Enum.IsDefined(rule.DomainFilterMode))
+                Fail("InvalidDomainMode", "Unknown domain filter mode.");
             rules.Add(new CompiledRule(rule.Id, rule.Priority, path, rule.IncludeChildren,
                 rule.Action, rule.ProxyId, rule.UserSid, cidrs, ports,
-                fallbackIds.ToArray(), domains, rule.AllowUdp));
+                fallbackIds.ToArray(), domains, rule.AllowUdp, rule.DomainFilterMode));
         }
         rules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
 
@@ -402,9 +404,18 @@ public sealed class CompiledPolicy
                 continue;
             if (rule.Domains.Length > 0)
             {
-                if (string.IsNullOrWhiteSpace(request.DestinationDomain) ||
-                    !rule.Domains.Any(d => d.Matches(request.DestinationDomain)))
-                    continue;
+                var domainMatched = !string.IsNullOrWhiteSpace(request.DestinationDomain) &&
+                    rule.Domains.Any(d => d.Matches(request.DestinationDomain));
+                if (rule.DomainFilterMode == DomainFilterMode.IncludeOnly)
+                {
+                    if (!domainMatched)
+                        continue;
+                }
+                else
+                {
+                    if (domainMatched)
+                        continue;
+                }
             }
             if (rule.Action == RouteAction.Proxy && request.Protocol != TransportProtocol.Tcp)
             {
@@ -454,7 +465,8 @@ internal sealed record CompiledGlobalRoute(
 
 internal sealed record CompiledRule(Guid Id, int Priority, string ExecutablePath,
     bool IncludeChildren, RouteAction Action, Guid? ProxyId, string? UserSid,
-    Cidr[] Cidrs, PortRange[] Ports, Guid[] FallbackProxyIds, DomainPattern[] Domains, bool AllowUdp);
+    Cidr[] Cidrs, PortRange[] Ports, Guid[] FallbackProxyIds, DomainPattern[] Domains,
+    bool AllowUdp, DomainFilterMode DomainFilterMode = DomainFilterMode.IncludeOnly);
 
 internal readonly struct DomainPattern(string normalized, bool includeSubdomains)
 {

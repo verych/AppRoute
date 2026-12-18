@@ -246,15 +246,22 @@ public static class ProxyDiscovery
         }
     }
 
+    private static readonly object CacheSaveGate = new();
+
     public static void SaveCache(string path, IEnumerable<DiscoveredProxy> items)
     {
         try
         {
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-                Directory.CreateDirectory(dir);
-            var json = JsonSerializer.Serialize(items.ToArray(), new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(path, json);
+            lock (CacheSaveGate)
+            {
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir))
+                    Directory.CreateDirectory(dir);
+                var json = JsonSerializer.Serialize(items.ToArray(), new JsonSerializerOptions { WriteIndented = true });
+                var tmpPath = path + ".tmp";
+                File.WriteAllText(tmpPath, json);
+                File.Move(tmpPath, path, overwrite: true);
+            }
         }
         catch
         {

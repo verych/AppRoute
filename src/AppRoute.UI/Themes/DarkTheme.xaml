@@ -27,18 +27,23 @@
     <SolidColorBrush x:Key="AccentGreenBtnHoverBrush" Color="#10A370" />
     <SolidColorBrush x:Key="AccentGreenBtnPressBrush" Color="#0A6F4B" />
     <SolidColorBrush x:Key="AccentGreenBorderBrush" Color="#22B583" />
+    <SolidColorBrush x:Key="PrimaryBtnFgBrush" Color="#FFFFFF" />
 
     <SolidColorBrush x:Key="AccentCyanBrush" Color="#38BDF8" />
     <SolidColorBrush x:Key="AccentCyanBtnBrush" Color="#0D6E96" />
     <SolidColorBrush x:Key="AccentCyanBtnHoverBrush" Color="#1082B2" />
     <SolidColorBrush x:Key="AccentCyanBtnPressBrush" Color="#095676" />
     <SolidColorBrush x:Key="AccentCyanBorderBrush" Color="#1D7FA8" />
+    <SolidColorBrush x:Key="CyanBtnFgBrush" Color="#FFFFFF" />
 
     <SolidColorBrush x:Key="AccentAmberBrush" Color="#F59E0B" />
     <SolidColorBrush x:Key="AccentAmberBtnBrush" Color="#B45309" />
+    <SolidColorBrush x:Key="AmberBtnFgBrush" Color="#FFFFFF" />
 
     <SolidColorBrush x:Key="AccentRedBrush" Color="#DC2626" />
     <SolidColorBrush x:Key="AccentRedSoftBrush" Color="#F87171" />
+    <SolidColorBrush x:Key="BlockBtnBorderBrush" Color="#F87171" />
+    <SolidColorBrush x:Key="BlockBtnFgBrush" Color="#FFFFFF" />
 
     <SolidColorBrush x:Key="DangerBtnBgBrush" Color="#3A1820" />
     <SolidColorBrush x:Key="DangerBtnBorderBrush" Color="#993242" />

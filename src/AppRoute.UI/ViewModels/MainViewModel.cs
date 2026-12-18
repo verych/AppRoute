@@ -79,6 +79,9 @@ public sealed class EditableRuleItem : ObservableObject
     private Guid? preferredProxyId;
     private bool allowUdp = true;
     private string destinationDomainsText = "";
+    private DomainFilterMode domainFilterMode = DomainFilterMode.IncludeOnly;
+    private string domainsTargetSublabel = "";
+    private bool isDomainsNoOpWarning;
     private string fallbackProxyIdsText = "";
     private string fallbackTooltip = "No backup proxies configured. Click edit to select failover proxies.";
     private ImageSource? icon;
@@ -140,24 +143,37 @@ public sealed class EditableRuleItem : ObservableObject
         string.IsNullOrWhiteSpace(executablePath) ? "" : Path.GetFileName(executablePath.Trim());
 
     public string DisplayTitle => IsGlobalDefault
-        ? "All Applications (System-Wide)"
+        ? (LocalizationManager.IsRussian ? "Все приложения (система)" : "All Applications (System-Wide)")
         : IsBuiltInTestBench
             ? "AppRoute Test Bench"
             : FileName;
 
     public string GlobalModeBadgeText => Action switch
     {
-        RouteAction.Proxy => "GLOBAL TUN",
-        RouteAction.Block => "KILL SWITCH",
-        _ => "DIRECT"
+        RouteAction.Proxy => LocalizationManager.Get("LocGlobalBadgeProxy"),
+        RouteAction.Block => LocalizationManager.Get("LocGlobalBadgeBlock"),
+        _ => LocalizationManager.Get("LocGlobalBadgeDirect")
     };
 
     public string GlobalModeSubtitle => Action switch
     {
-        RouteAction.Proxy => "All system traffic routes through the selected proxy (local proxy engines auto-bypassed). Rules below override this.",
-        RouteAction.Block => "All system traffic is blocked except explicit rules below (local proxy engines auto-allowed).",
-        _ => "Default: apps use your normal internet directly. Switch to Proxy for system-wide TUN mode, or Block for full Kill Switch."
+        RouteAction.Proxy => LocalizationManager.Get("LocGlobalSubProxy"),
+        RouteAction.Block => LocalizationManager.Get("LocGlobalSubBlock"),
+        _ => LocalizationManager.Get("LocGlobalSubDirect")
     };
+
+    public void NotifyLocalizedChanged()
+    {
+        OnPropertyChanged(nameof(DisplayTitle));
+        OnPropertyChanged(nameof(GlobalModeBadgeText));
+        OnPropertyChanged(nameof(GlobalModeSubtitle));
+        OnPropertyChanged(nameof(ProxyModeButtonLabel));
+        OnPropertyChanged(nameof(DirectModeButtonLabel));
+        OnPropertyChanged(nameof(BlockModeButtonLabel));
+        OnPropertyChanged(nameof(DomainsSummary));
+        OnPropertyChanged(nameof(DomainsTooltip));
+        OnPropertyChanged(nameof(FallbackSummary));
+    }
 
     public ImageSource? Icon
     {
@@ -233,6 +249,29 @@ public sealed class EditableRuleItem : ObservableObject
             {
                 OnPropertyChanged(nameof(DomainCount));
                 OnPropertyChanged(nameof(HasDomainFilter));
+                OnPropertyChanged(nameof(IsIncludeOnlyDomainMode));
+                OnPropertyChanged(nameof(IsExcludeDomainMode));
+                OnPropertyChanged(nameof(ProxyModeButtonLabel));
+                OnPropertyChanged(nameof(DirectModeButtonLabel));
+                OnPropertyChanged(nameof(BlockModeButtonLabel));
+                OnPropertyChanged(nameof(DomainsSummary));
+                OnPropertyChanged(nameof(DomainsTooltip));
+            }
+        }
+    }
+
+    public DomainFilterMode DomainFilterMode
+    {
+        get => domainFilterMode;
+        set
+        {
+            if (SetProperty(ref domainFilterMode, value))
+            {
+                OnPropertyChanged(nameof(IsIncludeOnlyDomainMode));
+                OnPropertyChanged(nameof(IsExcludeDomainMode));
+                OnPropertyChanged(nameof(ProxyModeButtonLabel));
+                OnPropertyChanged(nameof(DirectModeButtonLabel));
+                OnPropertyChanged(nameof(BlockModeButtonLabel));
                 OnPropertyChanged(nameof(DomainsSummary));
                 OnPropertyChanged(nameof(DomainsTooltip));
             }
@@ -256,21 +295,116 @@ public sealed class EditableRuleItem : ObservableObject
 
     public int DomainCount => GetDomainList().Count;
     public bool HasDomainFilter => DomainCount > 0;
-    public string DomainsSummary => DomainCount switch
+    public bool IsIncludeOnlyDomainMode => HasDomainFilter && DomainFilterMode == DomainFilterMode.IncludeOnly;
+    public bool IsExcludeDomainMode => HasDomainFilter && DomainFilterMode == DomainFilterMode.Exclude;
+
+    private string ScopeSuffix => DomainCount == 0
+        ? ""
+        : DomainFilterMode == DomainFilterMode.Exclude
+            ? $" (-{DomainCount})"
+            : $" ({DomainCount})";
+
+    public string ProxyModeButtonLabel => LocalizationManager.Get("LocModeProxy") + ScopeSuffix;
+    public string DirectModeButtonLabel => (HasDomainFilter && LocalizationManager.IsRussian ? "Прямо" : LocalizationManager.Get("LocModeDirect")) + ScopeSuffix;
+    public string BlockModeButtonLabel => LocalizationManager.Get("LocModeBlock") + ScopeSuffix;
+
+    public string DomainsTargetSublabel
     {
-        0 => "All",
-        1 => "1 domain",
-        _ => $"{DomainCount} domains"
-    };
+        get => domainsTargetSublabel;
+        private set
+        {
+            if (SetProperty(ref domainsTargetSublabel, value))
+                OnPropertyChanged(nameof(HasDomainsTargetSublabel));
+        }
+    }
+
+    public bool HasDomainsTargetSublabel => HasDomainFilter && !string.IsNullOrWhiteSpace(domainsTargetSublabel);
+
+    public bool IsDomainsNoOpWarning
+    {
+        get => isDomainsNoOpWarning;
+        private set => SetProperty(ref isDomainsNoOpWarning, value);
+    }
+
+    public void RefreshDomainTargetSummary(
+        IReadOnlyDictionary<Guid, string> proxyNames,
+        RouteAction fallbackAction,
+        Guid? fallbackProxyId,
+        bool hasLowerRuleForSameApp)
+    {
+        if (!HasDomainFilter)
+        {
+            DomainsTargetSublabel = "";
+            IsDomainsNoOpWarning = false;
+            return;
+        }
+
+        var ru = LocalizationManager.IsRussian;
+        string ProxyName(Guid? pid) => pid.HasValue && proxyNames.TryGetValue(pid.Value, out var n) ? n : (ru ? "прокси" : "proxy");
+
+        var sameAsFallback = !hasLowerRuleForSameApp &&
+            Action == fallbackAction &&
+            (Action != RouteAction.Proxy || ProxyId == fallbackProxyId);
+        IsDomainsNoOpWarning = sameAsFallback;
+
+        if (sameAsFallback)
+        {
+            DomainsTargetSublabel = Action switch
+            {
+                RouteAction.Proxy => ru ? $"⚠ всё в {ProxyName(ProxyId)}" : $"⚠ all -> {ProxyName(ProxyId)}",
+                RouteAction.Block => ru ? "⚠ всё блок" : "⚠ all blocked",
+                _ => ru ? "⚠ всё напрямую" : "⚠ all direct"
+            };
+        }
+        else if (DomainFilterMode == DomainFilterMode.IncludeOnly)
+        {
+            DomainsTargetSublabel = Action switch
+            {
+                RouteAction.Proxy => ru ? $"в {ProxyName(ProxyId)}" : $"-> {ProxyName(ProxyId)}",
+                RouteAction.Block => ru ? "блок" : "-> block",
+                _ => ru ? "напрямую" : "-> direct"
+            };
+        }
+        else
+        {
+            var rest = hasLowerRuleForSameApp
+                ? (ru ? "след. правило" : "next rule")
+                : fallbackAction switch
+                {
+                    RouteAction.Proxy => ProxyName(fallbackProxyId),
+                    RouteAction.Block => ru ? "блок" : "block",
+                    _ => ru ? "напрямую" : "direct"
+                };
+            DomainsTargetSublabel = $"{DomainCount} -> {rest}";
+        }
+        OnPropertyChanged(nameof(HasDomainsTargetSublabel));
+    }
+
+    public string DomainsSummary => DomainCount == 0
+        ? LocalizationManager.Get("LocDomainsAll")
+        : DomainFilterMode == DomainFilterMode.Exclude
+            ? (LocalizationManager.IsRussian ? $"Кроме {DomainCount}" : $"Except {DomainCount}")
+            : (LocalizationManager.IsRussian ? $"Только {DomainCount}" : $"Only {DomainCount}");
 
     public string DomainsTooltip
     {
         get
         {
             var list = GetDomainList();
-            return list.Count == 0
-                ? "All domains (no SNI filter). Click edit to restrict this rule to specific domains."
-                : $"Whitelist ({list.Count}):\n" + string.Join("\n", list.Take(12)) + (list.Count > 12 ? $"\n... (+{list.Count - 12} more)" : "");
+            if (list.Count == 0)
+            {
+                return LocalizationManager.IsRussian
+                    ? "Весь трафик приложения (без SNI-фильтра). Нажмите карандаш, чтобы ограничить или исключить домены."
+                    : "All traffic of this app (no SNI filter). Click edit to target or exclude specific domains.";
+            }
+            var header = DomainFilterMode == DomainFilterMode.Exclude
+                ? (LocalizationManager.IsRussian
+                    ? $"Весь трафик, КРОМЕ {list.Count} дом.:"
+                    : $"ALL traffic EXCEPT {list.Count} domain(s):")
+                : (LocalizationManager.IsRussian
+                    ? $"ТОЛЬКО эти {list.Count} дом. (остальной трафик идёт мимо правила):"
+                    : $"ONLY these {list.Count} domain(s) (other traffic skips this rule):");
+            return header + "\n" + string.Join("\n", list.Take(12)) + (list.Count > 12 ? $"\n... (+{list.Count - 12})" : "");
         }
     }
 
@@ -316,9 +450,9 @@ public sealed class EditableRuleItem : ObservableObject
         ? "-"
         : FallbackCount switch
         {
-            0 => "None",
-            1 => "1 backup",
-            _ => $"{FallbackCount} backups"
+            0 => LocalizationManager.Get("LocFallbackNone"),
+            1 => LocalizationManager.IsRussian ? "1 резерв" : "1 backup",
+            _ => LocalizationManager.IsRussian ? $"{FallbackCount} рез." : $"{FallbackCount} backups"
         };
 
     public string FallbackTooltip
@@ -657,7 +791,11 @@ public sealed class DiscoveredProxyItem : ObservableObject
         ? (Source == ProxyDiscoverySource.Localhost ? "Local process" : "LAN device")
         : OwnerInfo;
     public string LastSeenLabel => DiscoveredUtc.ToLocalTime().ToString("dd.MM HH:mm");
-    public string AddButtonText => IsAlreadyAdded ? "Added" : "Add (1-Click)";
+    public string AddButtonText => IsAlreadyAdded
+        ? LocalizationManager.Get("LocAddedBadge")
+        : LocalizationManager.Get("LocAddOneClick");
+
+    public void NotifyLocalizedChanged() => OnPropertyChanged(nameof(AddButtonText));
 
     public DiscoveredProxy ToRecord() =>
         new(Host, Port, Protocol, Source, LatencyMs, OwnerInfo, DiscoveredUtc);
@@ -715,7 +853,7 @@ public sealed record UiSmokeSnapshot(
     bool CallerIsAdmin,
     string? LastError);
 
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     public const int MaxActivityRows = 1500;
     private static readonly Guid DefaultTestBenchRuleId = Guid.Parse("A1000000-0000-4000-8000-000000000001");
@@ -746,6 +884,10 @@ public sealed class MainViewModel : ObservableObject
     private HashSet<Guid> lastOnlineCompanionProxyIds = [];
     private bool companionSyncInProgress;
     private bool refreshInProgress;
+    private readonly SemaphoreSlim policyApplyGate = new(1, 1);
+    private readonly SemaphoreSlim dnsApplyGate = new(1, 1);
+    private ulong lastSentPolicyGeneration;
+    private bool dnsConfigHydrated;
     private EditableSplitDnsItem? selectedSplitDnsRule;
     private RunningProcessChoice? selectedRunningProcess;
     private string newRuleExePath = "";
@@ -800,6 +942,7 @@ public sealed class MainViewModel : ObservableObject
     private string serviceTransitionText = "";
     private const string WindowsServiceName = "AppRouteLabService";
     private AppThemePreference themePreference = AppThemePreference.Auto;
+    private AppLanguage languagePreference = AppLanguage.En;
 
     public EditableRuleItem GlobalRoute { get; }
 
@@ -838,7 +981,14 @@ public sealed class MainViewModel : ObservableObject
         SetThemeAutoCommand = new RelayCommand(_ => SetThemePreference(AppThemePreference.Auto));
         SetThemeDarkCommand = new RelayCommand(_ => SetThemePreference(AppThemePreference.Dark));
         SetThemeLightCommand = new RelayCommand(_ => SetThemePreference(AppThemePreference.Light));
-        ThemeManager.ThemeChanged += _ => Dispatch(() => OnPropertyChanged(nameof(ThemeStatusSummary)));
+        SetLangEnCommand = new RelayCommand(_ => SetLanguage(AppLanguage.En));
+        SetLangRuCommand = new RelayCommand(_ => SetLanguage(AppLanguage.Ru));
+        ThemeManager.ThemeChanged += _ => Dispatch(() =>
+        {
+            OnPropertyChanged(nameof(ThemeStatusSummary));
+            NotifyTelemetryThemeOrLanguageChanged();
+        });
+        LocalizationManager.LanguageChanged += _ => Dispatch(RefreshLocalizedProperties);
         AddRuleCommand = new RelayCommand(_ => AddRule());
         AddSelectedProcessCommand = new RelayCommand(_ => AddSelectedProcess(), _ => SelectedRunningProcess is not null);
         MoveRuleUpCommand = new RelayCommand(_ => MoveRule(-1), _ => CanMoveSelectedRule(-1));
@@ -869,6 +1019,7 @@ public sealed class MainViewModel : ObservableObject
         RefreshProcessesCommand = new RelayCommand(_ => RefreshRunningProcesses());
         RunTestBenchCommand = new AsyncRelayCommand(_ => RunOrCancelTestBenchAsync(), _ => TestBenchAvailable);
         OpenTestBenchCommand = new RelayCommand(_ => OpenTestBenchWindow(), _ => TestBenchAvailable);
+        InitializeTelemetry();
 
         LoadPersistedUiState();
         EnsureBuiltInTestBenchRule();
@@ -895,18 +1046,63 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand SetThemeAutoCommand { get; }
     public RelayCommand SetThemeDarkCommand { get; }
     public RelayCommand SetThemeLightCommand { get; }
+    public RelayCommand SetLangEnCommand { get; }
+    public RelayCommand SetLangRuCommand { get; }
 
     public AppThemePreference ThemePreference => themePreference;
     public bool IsThemeAuto => themePreference == AppThemePreference.Auto;
     public bool IsThemeDark => themePreference == AppThemePreference.Dark;
     public bool IsThemeLight => themePreference == AppThemePreference.Light;
 
-    public string ThemeStatusSummary => themePreference switch
+    public AppLanguage LanguagePreference => languagePreference;
+    public bool IsLangEn => languagePreference == AppLanguage.En;
+    public bool IsLangRu => languagePreference == AppLanguage.Ru;
+
+    public string ThemeStatusSummary => LocalizationManager.IsRussian
+        ? themePreference switch
+        {
+            AppThemePreference.Dark => "Активна тёмная тема (Obsidian).",
+            AppThemePreference.Light => "Активна светлая тема (Crystal).",
+            _ => $"Тема следует за Windows (сейчас {(ThemeManager.IsDarkEffective ? "Тёмная" : "Светлая")})."
+        }
+        : themePreference switch
+        {
+            AppThemePreference.Dark => "Dark (Obsidian) theme active.",
+            AppThemePreference.Light => "Light (Crystal) theme active.",
+            _ => $"Following Windows system theme (currently {(ThemeManager.IsDarkEffective ? "Dark" : "Light")})."
+        };
+
+    public void SetLanguage(AppLanguage language)
     {
-        AppThemePreference.Dark => "Dark (Obsidian) theme active.",
-        AppThemePreference.Light => "Light (Crystal) theme active.",
-        _ => $"Following Windows system theme (currently {(ThemeManager.IsDarkEffective ? "Dark" : "Light")})."
-    };
+        languagePreference = language;
+        LocalizationManager.ApplyLanguage(language);
+        OnPropertyChanged(nameof(LanguagePreference));
+        OnPropertyChanged(nameof(IsLangEn));
+        OnPropertyChanged(nameof(IsLangRu));
+        SaveUiPreferences();
+        ActivityNotice = language == AppLanguage.Ru
+            ? "Язык интерфейса переключён на Русский."
+            : "Interface language switched to English.";
+    }
+
+    private void RefreshLocalizedProperties()
+    {
+        OnPropertyChanged(nameof(ThemeStatusSummary));
+        OnPropertyChanged(nameof(ToggleServiceButtonText));
+        OnPropertyChanged(nameof(TestBenchRunButtonText));
+        OnPropertyChanged(nameof(ProxySaveStateLabel));
+        OnPropertyChanged(nameof(PolicySaveStateLabel));
+        OnPropertyChanged(nameof(ProxyEditorHeader));
+        OnPropertyChanged(nameof(CallerRoleText));
+        ApplyBadge(CurrentStatus, IsConnected);
+        GlobalRoute.NotifyLocalizedChanged();
+        foreach (var r in Rules)
+            r.NotifyLocalizedChanged();
+        foreach (var d in DiscoveredProxies)
+            d.NotifyLocalizedChanged();
+        RefreshAllRuleTooltips();
+        NotifyTelemetryThemeOrLanguageChanged();
+    }
 
     public void SetThemePreference(AppThemePreference preference)
     {
@@ -918,12 +1114,19 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsThemeLight));
         OnPropertyChanged(nameof(ThemeStatusSummary));
         SaveUiPreferences();
-        ActivityNotice = preference switch
-        {
-            AppThemePreference.Light => "Theme switched to Light (Crystal).",
-            AppThemePreference.Dark => "Theme switched to Dark (Obsidian).",
-            _ => $"Theme set to Auto (Windows system: {(ThemeManager.IsDarkEffective ? "Dark" : "Light")})."
-        };
+        ActivityNotice = LocalizationManager.IsRussian
+            ? preference switch
+            {
+                AppThemePreference.Light => "Тема переключена на Светлую (Crystal).",
+                AppThemePreference.Dark => "Тема переключена на Тёмную (Obsidian).",
+                _ => $"Тема: Авто (как в Windows: {(ThemeManager.IsDarkEffective ? "Тёмная" : "Светлая")})."
+            }
+            : preference switch
+            {
+                AppThemePreference.Light => "Theme switched to Light (Crystal).",
+                AppThemePreference.Dark => "Theme switched to Dark (Obsidian).",
+                _ => $"Theme set to Auto (Windows system: {(ThemeManager.IsDarkEffective ? "Dark" : "Light")})."
+            };
     }
     public RelayCommand AddRuleCommand { get; }
     public RelayCommand AddSelectedProcessCommand { get; }
@@ -970,7 +1173,9 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public string TestBenchRunButtonText => IsTestBenchRunning ? "Stop" : "Test";
+    public string TestBenchRunButtonText => IsTestBenchRunning
+        ? LocalizationManager.Get("LocStopBtn")
+        : LocalizationManager.Get("LocTestBtn");
 
     public string TestBenchEgressIp
     {
@@ -1030,7 +1235,7 @@ public sealed class MainViewModel : ObservableObject
 
     public string ToggleServiceButtonText => IsServiceTransitioning
         ? serviceTransitionText
-        : (IsServiceRunning ? "Stop Service" : "Start Service");
+        : (IsServiceRunning ? LocalizationManager.Get("LocStopService") : LocalizationManager.Get("LocStartService"));
 
     public ProtectionBadgeKind BadgeKind
     {
@@ -1104,9 +1309,11 @@ public sealed class MainViewModel : ObservableObject
         ? "Unknown"
         : CurrentStatus.BootProtection.ToString();
 
-    public string CallerRoleText => CurrentStatus is null
-        ? "Unknown"
-        : $"{(CurrentStatus.CallerIsAdmin ? "Administrator" : "Standard User (Read-Only)")} ({CurrentStatus.CallerSid})";
+    public string CallerRoleText => CurrentStatus is null || CurrentStatus.CallerIsAdmin
+        ? ""
+        : (LocalizationManager.IsRussian
+            ? "Режим только чтения (запустите от имени администратора для изменений)"
+            : "Read-Only mode (launch as Administrator to edit rules)");
 
     public string DnsStatsDetailText => CurrentDnsStats is null
         ? "No DNS telemetry."
@@ -1209,8 +1416,8 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public string ProxySaveStateLabel => HasUnsavedProxyChanges
-        ? "Unsaved changes"
-        : "Saved & active";
+        ? LocalizationManager.Get("LocProxyUnsaved")
+        : LocalizationManager.Get("LocProxySavedActive");
 
     public bool HasUnsavedPolicyChanges
     {
@@ -1230,8 +1437,8 @@ public sealed class MainViewModel : ObservableObject
         : "Policy applied";
 
     public string ProxyEditorHeader => IsNewProxyDraft
-        ? "// NEW PROXY (TEST BEFORE ADDING)"
-        : $"// EDIT PROXY: {EditingProxy.Name.ToUpperInvariant()}";
+        ? LocalizationManager.Get("LocProxyEditorNew")
+        : LocalizationManager.Format("LocProxyEditorEdit", EditingProxy.Name.ToUpperInvariant());
 
     public ActivityConnectionRow? SelectedConnection
     {
@@ -1524,7 +1731,9 @@ public sealed class MainViewModel : ObservableObject
         var shouldStop = stateBefore is WindowsServiceState.Running or WindowsServiceState.StartPending or WindowsServiceState.Paused
                          || (stateBefore == WindowsServiceState.Unknown && IsConnected);
 
-        serviceTransitionText = shouldStop ? "Stopping..." : "Starting...";
+        serviceTransitionText = shouldStop
+            ? LocalizationManager.Get("LocStopping")
+            : LocalizationManager.Get("LocStarting");
         IsServiceTransitioning = true;
         ActivityNotice = shouldStop
             ? "Stopping AppRoute background service..."
@@ -1709,16 +1918,49 @@ public sealed class MainViewModel : ObservableObject
             lastServerBootGuard = serverBoot;
 
             ApplyBadge(statusResp.Status, true);
+            UpdateTrafficTelemetry(statusResp.Traffic);
 
             var dnsResp = await IpcClient.SendAsync(new IpcRequest(IpcTransport.ProtocolVersion, "GetDnsStatus"), TimeSpan.FromSeconds(5));
             if (dnsResp.Ok && dnsResp.DnsStats is not null)
             {
                 CurrentDnsStats = dnsResp.DnsStats;
                 var serverSecureDns = dnsResp.DnsStats.Mode == DnsMode.GlobalSecureDns;
-                if (!dnsSettingsDirty || (lastServerUseGlobalSecureDns.HasValue && lastServerUseGlobalSecureDns.Value != serverSecureDns))
+                var modeChangedExternally = lastServerUseGlobalSecureDns.HasValue && lastServerUseGlobalSecureDns.Value != serverSecureDns;
+                if ((!dnsSettingsDirty || modeChangedExternally) && dnsApplyGate.CurrentCount > 0)
                 {
                     suppressDirtyTracking = true;
-                    try { UseGlobalSecureDns = serverSecureDns; }
+                    try
+                    {
+                        UseGlobalSecureDns = serverSecureDns;
+                        if (dnsResp.DnsConfig is { } cfg && (!dnsConfigHydrated || modeChangedExternally))
+                        {
+                            if (cfg.DohEndpoint is { } doh)
+                            {
+                                DohHost = doh.Host;
+                                DohPortText = doh.Port.ToString();
+                                DohPath = doh.Path;
+                                DohBootstrapIp = doh.BootstrapIp ?? "";
+                            }
+                            if (cfg.ProxyId.HasValue && cfg.ProxyId.Value != Guid.Empty)
+                                SelectedDnsProxyId = cfg.ProxyId.Value;
+                            ApplyHostAdapterDns = cfg.ApplyHostAdapterDns;
+                            EnforceWfpPortGuard = cfg.EnforceWfpPortGuard;
+                            if (cfg.SplitDnsRules is not null)
+                            {
+                                SplitDnsRules.Clear();
+                                foreach (var rule in cfg.SplitDnsRules)
+                                {
+                                    SplitDnsRules.Add(new EditableSplitDnsItem
+                                    {
+                                        Suffix = rule.Suffix,
+                                        ResolverIp = rule.ResolverIp,
+                                        ResolverPort = rule.ResolverPort
+                                    });
+                                }
+                            }
+                            dnsConfigHydrated = true;
+                        }
+                    }
                     finally { suppressDirtyTracking = false; }
                     dnsSettingsDirty = false;
                 }
@@ -1730,10 +1972,16 @@ public sealed class MainViewModel : ObservableObject
                 await RefreshConnectionsCoreAsync();
             }
 
-            if (includePolicySync || loadedPolicy is null)
+            var serverGenMismatch = loadedPolicy is not null &&
+                statusResp.Status.PolicyGeneration > 0 &&
+                statusResp.Status.PolicyGeneration != loadedPolicy.Generation &&
+                !HasUnsavedPolicyChanges;
+
+            if ((includePolicySync || loadedPolicy is null || serverGenMismatch) && policyApplyGate.CurrentCount > 0)
             {
                 var policyResp = await IpcClient.SendAsync(new IpcRequest(IpcTransport.ProtocolVersion, "GetPolicy"), TimeSpan.FromSeconds(5));
                 if (policyResp.Ok && policyResp.Policy is not null &&
+                    policyApplyGate.CurrentCount > 0 &&
                     (loadedPolicy is null || loadedPolicy.Generation != policyResp.Policy.Generation))
                 {
                     LoadPolicyIntoEditors(policyResp.Policy);
@@ -1857,19 +2105,27 @@ public sealed class MainViewModel : ObservableObject
 
             if (result.PolicyChanged)
             {
+                // Never overwrite the editor or race while a user-initiated ApplyPolicy is in flight.
+                if (policyApplyGate.CurrentCount == 0)
+                    return;
+
                 var preservedDefault = ReconcileGlobalDefaultRoute(currentPolicy.DefaultRoute, result.Proxies, result.OnlineProxyIds);
                 var merged = new PolicyDefinition(loadedPolicy?.Generation ?? 1, result.Rules, result.Proxies, preservedDefault);
                 LoadPolicyIntoEditors(merged, preserveNewProxyDraft: true);
                 ApplyCompanionOnlineFlags(lastOnlineCompanionProxyIds);
 
+                var routeList = string.Join(", ", snapshot.Proxies.Select(static p => p.Name));
                 if (autoApply && IsConnected && CurrentStatus?.CallerIsAdmin == true)
                 {
-                    await ApplyPolicyAsync();
+                    var applied = await ApplyPolicyAsync(quiet: true);
                     ApplyCompanionOnlineFlags(lastOnlineCompanionProxyIds);
+                    if (applied)
+                        ActivityNotice = $"StrangeVPN companion synced: {routeList} (+{result.AddedCount} / ~{result.UpdatedCount} / -{result.RemovedCount}).";
                 }
-
-                var routeList = string.Join(", ", snapshot.Proxies.Select(static p => p.Name));
-                ActivityNotice = $"StrangeVPN companion synced: {routeList} (+{result.AddedCount} / ~{result.UpdatedCount} / -{result.RemovedCount}).";
+                else
+                {
+                    ActivityNotice = $"StrangeVPN companion synced: {routeList} (+{result.AddedCount} / ~{result.UpdatedCount} / -{result.RemovedCount}).";
+                }
             }
             else
             {
@@ -1952,6 +2208,7 @@ public sealed class MainViewModel : ObservableObject
                     PreferredProxyId = first.PreferredProxyId,
                     AllowUdp = first.AllowUdp,
                     DestinationDomainsText = first.DestinationDomainsText,
+                    DomainFilterMode = first.DomainFilterMode,
                     FallbackProxyIdsText = first.FallbackProxyIdsText,
                     UserSid = first.UserSid,
                     DestinationCidrs = first.DestinationCidrs,
@@ -2439,8 +2696,8 @@ public sealed class MainViewModel : ObservableObject
 
         if (IsConnected && CurrentStatus?.CallerIsAdmin == true)
         {
-            await ApplyPolicyAsync();
-            ActivityNotice = $"Proxy {item.EndpointText} added and saved to service.";
+            var ok = await ApplyPolicyAsync(quiet: true);
+            if (ok) ActivityNotice = $"Proxy {item.EndpointText} added and saved to service.";
         }
         else
         {
@@ -2511,15 +2768,22 @@ public sealed class MainViewModel : ObservableObject
 
         if (IsConnected && CurrentStatus?.CallerIsAdmin == true)
         {
-            await ApplyPolicyAsync();
-            var modeLabel = newAction switch
+            var applied = await ApplyPolicyAsync(quiet: true);
+            if (applied)
             {
-                RouteAction.Proxy => "Proxy",
-                RouteAction.Direct => "Direct",
-                RouteAction.Block => "Block",
-                _ => newAction.ToString()
-            };
-            ActivityNotice = $"{rule.DisplayTitle}: mode switched to '{modeLabel}' and applied.";
+                var modeLabel = newAction switch
+                {
+                    RouteAction.Proxy => "Proxy",
+                    RouteAction.Direct => "Direct",
+                    RouteAction.Block => "Block",
+                    _ => newAction.ToString()
+                };
+                ActivityNotice = $"{rule.DisplayTitle}: mode switched to '{modeLabel}' and applied.";
+            }
+            else
+            {
+                RecomputeUnsavedStates();
+            }
         }
         else
         {
@@ -2528,14 +2792,30 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public void UpdateRuleDomains(EditableRuleItem rule, IReadOnlyList<string> domains)
+    public void UpdateRuleDomains(EditableRuleItem rule, IReadOnlyList<string> domains, DomainFilterMode mode = DomainFilterMode.IncludeOnly)
     {
         rule.SetDomainList(domains);
+        rule.DomainFilterMode = domains.Count == 0 ? DomainFilterMode.IncludeOnly : mode;
         UpdatePreview();
         RecomputeUnsavedStates();
-        ActivityNotice = domains.Count == 0
-            ? $"{rule.DisplayTitle}: domain filter cleared (all traffic). Click Apply Policy."
-            : $"{rule.DisplayTitle}: set {domains.Count} domain filter(s). Click Apply Policy.";
+        if (domains.Count == 0)
+        {
+            ActivityNotice = LocalizationManager.IsRussian
+                ? $"{rule.DisplayTitle}: фильтр доменов очищен (весь трафик). Нажмите Применить."
+                : $"{rule.DisplayTitle}: domain filter cleared (all traffic). Click Apply Policy.";
+        }
+        else if (mode == DomainFilterMode.Exclude)
+        {
+            ActivityNotice = LocalizationManager.IsRussian
+                ? $"{rule.DisplayTitle}: весь трафик, КРОМЕ {domains.Count} дом. Нажмите Применить."
+                : $"{rule.DisplayTitle}: all traffic EXCEPT {domains.Count} domain(s). Click Apply Policy.";
+        }
+        else
+        {
+            ActivityNotice = LocalizationManager.IsRussian
+                ? $"{rule.DisplayTitle}: ТОЛЬКО {domains.Count} дом. Нажмите Применить."
+                : $"{rule.DisplayTitle}: ONLY {domains.Count} domain(s). Click Apply Policy.";
+        }
     }
 
     public void UpdateRuleFallbacks(EditableRuleItem rule, IReadOnlyList<Guid> fallbackIds)
@@ -2637,7 +2917,7 @@ public sealed class MainViewModel : ObservableObject
 
     public PolicyDefinition BuildDraftPolicy()
     {
-        var baseGen = Math.Max(loadedPolicy?.Generation ?? 0, CurrentStatus?.PolicyGeneration ?? 0);
+        var baseGen = Math.Max(Math.Max(loadedPolicy?.Generation ?? 0, CurrentStatus?.PolicyGeneration ?? 0), lastSentPolicyGeneration);
         var nextGen = Math.Max(baseGen + 1, checked((ulong)DateTime.UtcNow.Ticks));
 
         var proxyIdSet = Proxies.Select(static p => p.Id).ToHashSet();
@@ -2675,7 +2955,8 @@ public sealed class MainViewModel : ObservableObject
                 r.DestinationPorts,
                 r.Action == RouteAction.Proxy ? fallbacks : null,
                 domains.Count > 0 ? domains : null,
-                r.AllowUdp));
+                r.AllowUdp,
+                domains.Count > 0 ? r.DomainFilterMode : DomainFilterMode.IncludeOnly));
         }
 
         var proxies = Proxies.Select(ToProxyDefinition).ToArray();
@@ -2845,6 +3126,7 @@ public sealed class MainViewModel : ObservableObject
                 DestinationPorts = r.DestinationPorts,
                 AllowUdp = r.AllowUdp,
                 DestinationDomainsText = r.DestinationDomains is { Count: > 0 } ? string.Join(", ", r.DestinationDomains) : "",
+                DomainFilterMode = r.DestinationDomains is { Count: > 0 } ? r.DomainFilterMode : DomainFilterMode.IncludeOnly,
                 FallbackProxyIdsText = r.FallbackProxyIds is { Count: > 0 } ? string.Join(", ", r.FallbackProxyIds) : ""
             };
             HookRule(item);
@@ -3044,6 +3326,7 @@ public sealed class MainViewModel : ObservableObject
     private async Task<bool> ApplyPolicyAsync(bool quiet = false)
     {
         CommitPendingUiEdits?.Invoke();
+        await policyApplyGate.WaitAsync();
         try
         {
             var invalidProxy = Proxies.FirstOrDefault(static p => !p.IsPortTextValid);
@@ -3055,6 +3338,8 @@ public sealed class MainViewModel : ObservableObject
 
             var draft = BuildDraftPolicy();
             _ = PolicyCompiler.Compile(draft);
+            lastSentPolicyGeneration = Math.Max(lastSentPolicyGeneration, draft.Generation);
+
             var resp = await IpcClient.SendAsync(
                 new IpcRequest(IpcTransport.ProtocolVersion, "ApplyPolicy", Policy: draft),
                 TimeSpan.FromSeconds(15));
@@ -3063,15 +3348,30 @@ public sealed class MainViewModel : ObservableObject
                 ActivityNotice = $"ApplyPolicy failed ({resp.ErrorCode}): {resp.ErrorMessage}";
                 return false;
             }
+
+            var committedGen = resp.Status?.PolicyGeneration ?? draft.Generation;
+            lastSentPolicyGeneration = Math.Max(lastSentPolicyGeneration, committedGen);
+            loadedPolicy = draft with { Generation = committedGen };
+            if (resp.Status is not null)
+            {
+                CurrentStatus = resp.Status;
+                ApplyBadge(resp.Status, true);
+            }
+            RecomputeUnsavedStates();
+            UpdatePreview();
+
             if (!quiet)
-                ActivityNotice = $"Applied policy generation {resp.Status?.PolicyGeneration}.";
-            await RefreshAsync(includePolicySync: true);
+                ActivityNotice = $"Applied policy generation {committedGen}.";
             return true;
         }
         catch (Exception ex)
         {
             ActivityNotice = $"ApplyPolicy error: {ex.Message}";
             return false;
+        }
+        finally
+        {
+            policyApplyGate.Release();
         }
     }
 
@@ -3167,8 +3467,8 @@ public sealed class MainViewModel : ObservableObject
 
         if (IsConnected && CurrentStatus?.CallerIsAdmin == true)
         {
-            await ApplyPolicyAsync();
-            ActivityNotice = $"Proxy '{item.Name}' added and applied.";
+            var ok = await ApplyPolicyAsync(quiet: true);
+            if (ok) ActivityNotice = $"Proxy '{item.Name}' added and applied.";
         }
         else
         {
@@ -3304,8 +3604,8 @@ public sealed class MainViewModel : ObservableObject
             SecretPassword = "";
             if (IsConnected && CurrentStatus?.CallerIsAdmin == true)
             {
-                await ApplyPolicyAsync(quiet: true);
-                ActivityNotice = $"DPAPI secret saved and applied for proxy {SelectedProxy.Name}.";
+                var ok = await ApplyPolicyAsync(quiet: true);
+                if (ok) ActivityNotice = $"DPAPI secret saved and applied for proxy {SelectedProxy.Name}.";
             }
             else
             {
@@ -3335,8 +3635,15 @@ public sealed class MainViewModel : ObservableObject
             }
             SelectedProxy.HasCredentials = false;
             if (IsConnected && CurrentStatus?.CallerIsAdmin == true)
-                await ApplyPolicyAsync(quiet: true);
-            ActivityNotice = $"Secret deleted for {SelectedProxy.Name}.";
+            {
+                var ok = await ApplyPolicyAsync(quiet: true);
+                if (ok) ActivityNotice = $"Secret deleted for {SelectedProxy.Name}.";
+            }
+            else
+            {
+                RecomputeUnsavedStates();
+                ActivityNotice = $"Secret deleted for {SelectedProxy.Name}. Apply policy to activate.";
+            }
         }
         catch (Exception ex)
         {
@@ -3474,18 +3781,33 @@ public sealed class MainViewModel : ObservableObject
 
     private void OnRulePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (!suppressDirtyTracking && sender is EditableRuleItem { IsBuiltInTestBench: true } &&
-            e.PropertyName is nameof(EditableRuleItem.ProxyId)
-                or nameof(EditableRuleItem.Action)
-                or nameof(EditableRuleItem.IncludeChildren)
-                or nameof(EditableRuleItem.AllowUdp)
-                or nameof(EditableRuleItem.DestinationDomainsText)
-                or nameof(EditableRuleItem.FallbackProxyIdsText))
+        if (!suppressDirtyTracking && sender is EditableRuleItem changedRule)
         {
-            testBenchRuleEdited = true;
+            if (e.PropertyName == nameof(EditableRuleItem.ProxyId) && changedRule.ProxyId.HasValue)
+            {
+                changedRule.PreferredProxyId = changedRule.ProxyId.Value;
+                rulePreferredProxies[changedRule.Id] = changedRule.ProxyId.Value;
+                SaveUiPreferences();
+            }
+
+            if (changedRule.IsBuiltInTestBench &&
+                e.PropertyName is nameof(EditableRuleItem.ProxyId)
+                    or nameof(EditableRuleItem.Action)
+                    or nameof(EditableRuleItem.IncludeChildren)
+                    or nameof(EditableRuleItem.AllowUdp)
+                    or nameof(EditableRuleItem.DestinationDomainsText)
+                    or nameof(EditableRuleItem.DomainFilterMode)
+                    or nameof(EditableRuleItem.FallbackProxyIdsText))
+            {
+                testBenchRuleEdited = true;
+            }
         }
 
-        if (e.PropertyName is nameof(EditableRuleItem.ProxyId) or nameof(EditableRuleItem.Action) or nameof(EditableRuleItem.FallbackProxyIdsText))
+        if (e.PropertyName is nameof(EditableRuleItem.ProxyId)
+            or nameof(EditableRuleItem.Action)
+            or nameof(EditableRuleItem.DestinationDomainsText)
+            or nameof(EditableRuleItem.DomainFilterMode)
+            or nameof(EditableRuleItem.FallbackProxyIdsText))
             RefreshAllRuleTooltips();
 
         RecomputeUnsavedStates();
@@ -3496,8 +3818,25 @@ public sealed class MainViewModel : ObservableObject
     {
         var lookup = Proxies.ToDictionary(static p => p.Id, static p => p.Name);
         GlobalRoute.RefreshFallbackTooltip(lookup);
-        foreach (var rule in Rules)
+        for (var i = 0; i < Rules.Count; i++)
+        {
+            var rule = Rules[i];
             rule.RefreshFallbackTooltip(lookup);
+            var hasLowerSameApp = false;
+            if (!string.IsNullOrWhiteSpace(rule.ExecutablePath))
+            {
+                var path = rule.ExecutablePath.Trim();
+                for (var j = i + 1; j < Rules.Count; j++)
+                {
+                    if (string.Equals(Rules[j].ExecutablePath.Trim(), path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasLowerSameApp = true;
+                        break;
+                    }
+                }
+            }
+            rule.RefreshDomainTargetSummary(lookup, GlobalRoute.Action, GlobalRoute.ProxyId, hasLowerSameApp);
+        }
     }
 
     public void RecomputeUnsavedStates()
@@ -3582,6 +3921,8 @@ public sealed class MainViewModel : ObservableObject
         var bDomains = b.DestinationDomains ?? [];
         if (aDomains.Count != bDomains.Count || !aDomains.SequenceEqual(bDomains, StringComparer.OrdinalIgnoreCase))
             return false;
+        if (aDomains.Count > 0 && a.DomainFilterMode != b.DomainFilterMode)
+            return false;
 
         var aFb = a.FallbackProxyIds ?? [];
         var bFb = b.FallbackProxyIds ?? [];
@@ -3661,10 +4002,15 @@ public sealed class MainViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(prefs.LanScanPortsText))
             lanScanPortsText = prefs.LanScanPortsText;
         themePreference = ThemeManager.ParsePreference(prefs.ThemeMode);
+        languagePreference = LocalizationManager.ParseLanguage(prefs.Language);
         OnPropertyChanged(nameof(ThemePreference));
         OnPropertyChanged(nameof(IsThemeAuto));
         OnPropertyChanged(nameof(IsThemeDark));
         OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(LanguagePreference));
+        OnPropertyChanged(nameof(IsLangEn));
+        OnPropertyChanged(nameof(IsLangRu));
+        OnPropertyChanged(nameof(ThemeStatusSummary));
         OnPropertyChanged(nameof(ThemeStatusSummary));
 
         var cached = UiPreferencesStore.LoadDiscoveredProxies();
@@ -3699,7 +4045,8 @@ public sealed class MainViewModel : ObservableObject
         UiPreferencesStore.SavePreferences(new UiPreferencesState(
             new Dictionary<Guid, Guid>(rulePreferredProxies),
             lanScanPortsText,
-            themePreference.ToString()));
+            themePreference.ToString(),
+            languagePreference.ToString()));
 
     private static void Dispatch(Action action)
     {
@@ -3748,6 +4095,7 @@ public sealed class MainViewModel : ObservableObject
     private async Task ApplyDnsAsync()
     {
         CommitPendingUiEdits?.Invoke();
+        await dnsApplyGate.WaitAsync();
         try
         {
             DnsConfiguration cfg;
@@ -3792,19 +4140,31 @@ public sealed class MainViewModel : ObservableObject
                 return;
             }
             dnsSettingsDirty = false;
+            dnsConfigHydrated = true;
+            if (resp.Status is not null)
+            {
+                CurrentStatus = resp.Status;
+                ApplyBadge(resp.Status, true);
+            }
+            if (resp.DnsStats is not null)
+                CurrentDnsStats = resp.DnsStats;
             if (resp.DnsRestore is not null)
                 FormatRestoreReport(resp.DnsRestore);
             ActivityNotice = $"DNS mode updated to {resp.DnsStats?.Mode}.";
-            await RefreshAsync(includePolicySync: false);
         }
         catch (Exception ex)
         {
             ActivityNotice = $"Apply DNS error: {ex.Message}";
         }
+        finally
+        {
+            dnsApplyGate.Release();
+        }
     }
 
     private async Task RestoreDnsAsync()
     {
+        await dnsApplyGate.WaitAsync();
         try
         {
             var resp = await IpcClient.SendAsync(
@@ -3815,17 +4175,28 @@ public sealed class MainViewModel : ObservableObject
                 ActivityNotice = $"Restore DNS failed ({resp.ErrorCode}): {resp.ErrorMessage}";
                 return;
             }
+            if (resp.Status is not null)
+            {
+                CurrentStatus = resp.Status;
+                ApplyBadge(resp.Status, true);
+            }
+            if (resp.DnsStats is not null)
+                CurrentDnsStats = resp.DnsStats;
             if (resp.DnsRestore is not null)
                 FormatRestoreReport(resp.DnsRestore);
             suppressDirtyTracking = true;
             try { UseGlobalSecureDns = false; }
             finally { suppressDirtyTracking = false; }
             dnsSettingsDirty = false;
-            await RefreshAsync(includePolicySync: false);
+            ActivityNotice = "Restored System DNS.";
         }
         catch (Exception ex)
         {
             ActivityNotice = $"Restore DNS error: {ex.Message}";
+        }
+        finally
+        {
+            dnsApplyGate.Release();
         }
     }
 
@@ -3872,8 +4243,12 @@ public sealed class MainViewModel : ObservableObject
                 return;
             }
             bootGuardDirty = false;
+            if (resp.Status is not null)
+            {
+                CurrentStatus = resp.Status;
+                ApplyBadge(resp.Status, true);
+            }
             ActivityNotice = $"Boot protection set to {resp.Status?.BootProtection}.";
-            await RefreshAsync(includePolicySync: false);
         }
         catch (Exception ex)
         {
@@ -3895,7 +4270,57 @@ public sealed class MainViewModel : ObservableObject
     {
         var evaluated = ProtectionBadgeHelper.Evaluate(status, connected);
         BadgeKind = evaluated.Kind;
-        BadgeTitle = evaluated.Title;
-        BadgeDetail = evaluated.Detail;
+        var ru = LocalizationManager.IsRussian;
+
+        if (!connected || status is null)
+        {
+            BadgeTitle = ru ? "Сервис остановлен" : "Service Stopped";
+            BadgeDetail = ru
+                ? "Фоновая служба маршрутизации не запущена."
+                : "Background routing service is not running.";
+            return;
+        }
+
+        switch (evaluated.Kind)
+        {
+            case ProtectionBadgeKind.Protected:
+                BadgeTitle = ru ? "Защита активна (Шифрованный DNS)" : "Protected (Encrypted DNS)";
+                BadgeDetail = ru
+                    ? "Маршрутизация приложений и шифрованный DNS (DoH) активны."
+                    : "Per-app routing and encrypted DoH DNS are active.";
+                break;
+            case ProtectionBadgeKind.ProtectedWithDnsNotice:
+                BadgeTitle = ru ? "Защита активна (Системный DNS)" : "Protected (System DNS)";
+                BadgeDetail = ru
+                    ? "Маршрутизация приложений активна · используется системный DNS Windows."
+                    : "Per-app routing is active · using Windows System DNS.";
+                break;
+            case ProtectionBadgeKind.Applying:
+                BadgeTitle = ru ? "Применение политики..." : "Applying Policy...";
+                BadgeDetail = ru ? "Обновление правил маршрутизации." : "Updating active routing rules.";
+                break;
+            case ProtectionBadgeKind.FailClosed:
+                BadgeTitle = ru ? "Защитная блокировка (Fail-Closed)" : evaluated.Title;
+                BadgeDetail = !string.IsNullOrWhiteSpace(status.LastError)
+                    ? status.LastError
+                    : evaluated.Detail;
+                break;
+            case ProtectionBadgeKind.Degraded:
+                BadgeTitle = ru ? "Ограниченная защита" : evaluated.Title;
+                BadgeDetail = !string.IsNullOrWhiteSpace(status.LastError)
+                    ? status.LastError
+                    : evaluated.Detail;
+                break;
+            case ProtectionBadgeKind.RestartRequired:
+                BadgeTitle = ru ? "Требуется перезапуск службы" : evaluated.Title;
+                BadgeDetail = evaluated.Detail;
+                break;
+            default:
+                BadgeTitle = ru ? "Готов к работе" : "Ready";
+                BadgeDetail = ru
+                    ? "Сервис запущен · добавьте правило или включите режим Все приложения."
+                    : "Service is running · add a rule or enable All Applications mode.";
+                break;
+        }
     }
 }

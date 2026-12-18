@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:AppRoute.UI.ViewModels"
         xmlns:ctrl="clr-namespace:AppRoute.UI.Controls"
-        Title="AppRoute // Proxy Manager"
+        Title="{DynamicResource LocWindowTitle}"
         Width="1300"
         Height="860"
         MinWidth="1080"
@@ -109,7 +109,18 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <TextBlock Text="{Binding BadgeDetail}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                    <TextBlock Text="{Binding CallerRoleText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextDimBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding CallerRoleText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentAmberBrush}" Margin="0,2,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CallerRoleText}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
 
                 <!-- Top Right Actions -->
@@ -136,11 +147,11 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Content="Refresh" Command="{Binding RefreshCommand}" Width="106" Height="36" Margin="0,0,8,0"
+                    <Button Content="{DynamicResource LocRefresh}" Command="{Binding RefreshCommand}" MinWidth="106" Height="36" Padding="14,0" Margin="0,0,8,0"
                             ctrl:RichHint.Badge="SYNC"
                             ctrl:RichHint.Title="Refresh Service State"
                             ctrl:RichHint.Body="Forces an immediate sync of service status, active policy, DNS telemetry, and connection activity from AppRoute.Service." />
-                    <Button Content="Exit UI (Keep Service)" Click="ExitUiButton_Click" Height="36" Padding="14,0"
+                    <Button Content="{DynamicResource LocExitUiKeepService}" Click="ExitUiButton_Click" Height="36" Padding="14,0"
                             ctrl:RichHint.Badge="LIFECYCLE"
                             ctrl:RichHint.Title="Close Desktop UI Only"
                             ctrl:RichHint.Body="Fully closes the desktop window and tray icon while leaving the background Windows routing service running uninterrupted." />
@@ -154,10 +165,11 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="{Binding ActivityNotice}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
 
-            <!-- Compact 1-Click Theme Switcher Pill (Auto / Dark / Light) -->
+            <!-- Compact 1-Click Language Switcher Pill (EN / RU) right next to Theme -->
             <Border Grid.Column="1"
                     Background="{DynamicResource BgCardBrush}"
                     BorderBrush="{DynamicResource BorderCardBrush}"
@@ -166,11 +178,57 @@
                     Padding="2"
                     Margin="12,0,0,0"
                     VerticalAlignment="Center"
+                    ctrl:RichHint.Badge="LANGUAGE"
+                    ctrl:RichHint.Title="Interface Language (EN / RU)"
+                    ctrl:RichHint.Body="Switch the desktop UI instantly between English and Russian without restarting AppRoute.">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{DynamicResource LocLangEn}" Command="{Binding SetLangEnCommand}" MinHeight="22" Height="22" Padding="8,0" FontSize="11" BorderThickness="0" Margin="0,0,2,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLangEn}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{DynamicResource LocLangRu}" Command="{Binding SetLangRuCommand}" MinHeight="22" Height="22" Padding="8,0" FontSize="11" BorderThickness="0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLangRu}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <!-- Compact 1-Click Theme Switcher Pill (Auto / Dark / Light) -->
+            <Border Grid.Column="2"
+                    Background="{DynamicResource BgCardBrush}"
+                    BorderBrush="{DynamicResource BorderCardBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="2"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
                     ctrl:RichHint.Badge="APPEARANCE"
                     ctrl:RichHint.Title="UI Theme (Auto / Dark / Light)"
                     ctrl:RichHint.Body="Switch instantly between Dark Obsidian, Light Crystal, or Auto (automatically follows your Windows 10/11 system theme in real time).">
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="Auto" Command="{Binding SetThemeAutoCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0" Margin="0,0,2,0">
+                    <Button Content="{DynamicResource LocThemeAuto}" Command="{Binding SetThemeAutoCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0" Margin="0,0,2,0">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                 <Setter Property="Background" Value="Transparent" />
@@ -185,7 +243,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Content="Dark" Command="{Binding SetThemeDarkCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0" Margin="0,0,2,0">
+                    <Button Content="{DynamicResource LocThemeDark}" Command="{Binding SetThemeDarkCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0" Margin="0,0,2,0">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                 <Setter Property="Background" Value="Transparent" />
@@ -200,7 +258,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Content="Light" Command="{Binding SetThemeLightCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0">
+                    <Button Content="{DynamicResource LocThemeLight}" Command="{Binding SetThemeLightCommand}" MinHeight="22" Height="22" Padding="9,0" FontSize="11" BorderThickness="0">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                 <Setter Property="Background" Value="Transparent" />
@@ -218,104 +276,446 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock Grid.Column="2" Text="AppRoute v0.9.12 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
+            <TextBlock Grid.Column="3" Text="AppRoute v1.0.0 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextDimBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
         </Grid>
 
         <!-- Main Navigation Tabs -->
         <TabControl x:Name="MainTabControl" SelectionChanged="MainTabControl_SelectionChanged">
             <!-- 1. DASHBOARD -->
-            <TabItem Header="DASHBOARD">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="14" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="14" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="14" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+            <TabItem Header="{DynamicResource LocTabDashboard}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,2,0,4">
+                        <!-- ROW 1: 4 KPI METRIC CARDS -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource HackerCard}">
-                        <StackPanel>
-                            <TextBlock Text="// SERVICE &amp; IPC" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding ServiceStateText}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding IsConnected, StringFormat='IPC Connected: {0}'}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0" />
-                        </StackPanel>
-                    </Border>
+                            <!-- KPI 1: Live Throughput -->
+                            <Border Grid.Column="0" Style="{StaticResource HackerCard}" Padding="13,10">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource LocDashKpiSpeed}" Style="{StaticResource SectionHeader}" FontSize="11" Margin="0,0,0,6" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="↓ " FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}" />
+                                        <TextBlock Text="{Binding LiveDownSpeedText}" FontFamily="Consolas" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                        <TextBlock Text="↑ " FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" />
+                                        <TextBlock Text="{Binding LiveUpSpeedText}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource AccentCyanBrush}" Margin="0,0,10,0" />
+                                        <TextBlock Text="{DynamicResource LocDashKpiPeak}" FontSize="11" Foreground="{DynamicResource TextDimBrush}" Margin="0,0,4,0" />
+                                        <TextBlock Text="{Binding PeakSpeedText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
-                    <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource HackerCard}">
-                        <StackPanel>
-                            <TextBlock Text="// TUNNEL ENGINE &amp; DRIVER" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding DriverSummaryText}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="20" />
-                        </StackPanel>
-                    </Border>
+                            <!-- KPI 2: Today & All-Time Traffic -->
+                            <Border Grid.Column="2" Style="{StaticResource HackerCard}" Padding="13,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{DynamicResource LocDashKpiTraffic}" Style="{StaticResource SectionHeader}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock Text="{DynamicResource LocDashKpiAllTimeLbl}" FontSize="10.5" Foreground="{DynamicResource TextDimBrush}" Margin="0,0,3,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding AllTimeTotalTrafficText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding TodayTotalTrafficText}" FontFamily="Consolas" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentGreenBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                        <TextBlock Text="{DynamicResource LocDashKpiProxyLbl}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,4,0" />
+                                        <TextBlock Text="{Binding TodayProxyTrafficText}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,10,0" />
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                        <TextBlock Text="{DynamicResource LocDashKpiDirectLbl}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,4,0" />
+                                        <TextBlock Text="{Binding TodayDirectTrafficText}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentCyanBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
-                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource HackerCard}">
-                        <StackPanel>
-                            <TextBlock Text="// TRANSPORT PROTECTION" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding TransportText}" FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                            <!-- KPI 3: Active Connections -->
+                            <Border Grid.Column="4" Style="{StaticResource HackerCard}" Padding="13,10">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource LocDashKpiFlows}" Style="{StaticResource SectionHeader}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding ActiveTotalFlowsText}" FontFamily="Consolas" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                        <TextBlock Text="{Binding ActiveProxiedFlowsText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,4,0" />
+                                        <TextBlock Text="{DynamicResource LocDashKpiProxiedFlows}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,10,0" />
+                                        <TextBlock Text="{Binding ActiveDirectFlowsText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" Margin="0,0,4,0" />
+                                        <TextBlock Text="{DynamicResource LocDashKpiDirectFlows}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
-                    <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource HackerCard}">
-                        <StackPanel>
-                            <TextBlock Text="// DNS &amp; BOOT GUARD" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="{Binding DnsSummaryText}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding BootSummaryText, StringFormat='Boot Guard: {0}'}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0" />
-                        </StackPanel>
-                    </Border>
+                            <!-- KPI 4: Routing Mode -->
+                            <Border Grid.Column="6" Style="{StaticResource HackerCard}" Padding="13,10">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource LocDashKpiMode}" Style="{StaticResource SectionHeader}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+                                    <Border CornerRadius="4" Padding="8,2" HorizontalAlignment="Left">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DashboardModeKind}" Value="Proxy">
+                                                        <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding DashboardModeKind}" Value="Block">
+                                                        <Setter Property="Background" Value="{DynamicResource PillFailBgBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding DashboardModeTitle}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DashboardModeKind}" Value="Proxy">
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding DashboardModeKind}" Value="Block">
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedSoftBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                    <TextBlock Text="{Binding DashboardModeSubtitle}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
-                    <Border Grid.Row="4" Grid.ColumnSpan="3" Style="{StaticResource HackerCard}">
+                        <!-- ROW 2: LIVE THROUGHPUT CHART + TRAFFIC BY ROUTE DONUT & BARS -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.55*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Live Area Chart -->
+                            <Border Grid.Column="0" Style="{StaticResource HackerCard}" Padding="14,12">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                        <TextBlock DockPanel.Dock="Left" Text="{DynamicResource LocDashChartTitle}" Style="{StaticResource SectionHeader}" />
+                                        <!-- Total / By Route Segmented Pill -->
+                                        <Border DockPanel.Dock="Right"
+                                                HorizontalAlignment="Right"
+                                                Background="{DynamicResource BgInputBrush}"
+                                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="2">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="{DynamicResource LocDashChartTotal}" Command="{Binding SetChartTotalCommand}" MinHeight="22" Height="22" Padding="10,0" FontSize="11.5" BorderThickness="0" Margin="0,0,2,0">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                            <Setter Property="Background" Value="Transparent" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsChartModeTotal}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
+                                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                                <Button Content="{DynamicResource LocDashChartByRoute}" Command="{Binding SetChartByRouteCommand}" MinHeight="22" Height="22" Padding="10,0" FontSize="11.5" BorderThickness="0">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                            <Setter Property="Background" Value="Transparent" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsChartModeByRoute}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource AccentGreenBtnBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBtnFgBrush}" />
+                                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </DockPanel>
+
+                                    <!-- Compact Legend Strip -->
+                                    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding DashboardChartLegend}" Margin="0,0,0,4">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,14,2">
+                                                    <Ellipse Width="8" Height="8" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                                    <TextBlock Text="{Binding Label}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                                    <TextBlock Text="{Binding CurrentSpeedText}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <ctrl:LiveTrafficChart Height="182"
+                                                           Series="{Binding DashboardChartSeries}"
+                                                           EmptyText="{DynamicResource LocDashChartWaiting}"
+                                                           NowLabel="{DynamicResource LocDashChartNow}" />
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Right: Traffic by Route (Donut + Proportional Route Bars) -->
+                            <Border Grid.Column="2" Style="{StaticResource HackerCard}" Padding="14,12">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource LocDashRoutesTitle}" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
+
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+
+                                        <ctrl:RouteDonutChart Grid.Row="0"
+                                                              Width="122"
+                                                              Height="122"
+                                                              HorizontalAlignment="Center"
+                                                              Margin="0,0,0,6"
+                                                              Slices="{Binding DashboardDonutSlices}"
+                                                              CenterTitle="{Binding DashboardDonutTotalText}"
+                                                              CenterSubtitle="{Binding DashboardDonutSubtitle}" />
+
+                                        <TextBlock Grid.Row="1"
+                                                   Text="{DynamicResource LocDashRoutesEmpty}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextDimBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasDashboardRoutes}" Value="False">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="104" Visibility="{Binding HasDashboardRoutes, Converter={StaticResource BoolToVis}}">
+                                            <ItemsControl ItemsSource="{Binding DashboardRoutes}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,0,0,6" ToolTip="{Binding TodaySplitText}">
+                                                            <DockPanel Margin="0,0,0,2">
+                                                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                    <Ellipse Width="7" Height="7" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                                    <TextBlock Text="{Binding RouteName}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" MaxWidth="135" TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding TodayTotalText}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,6,0" />
+                                                                    <TextBlock Text="{Binding SharePercentText}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" MinWidth="28" TextAlignment="Right" />
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                            <Border Height="5" CornerRadius="2.5" Background="{DynamicResource BgInputBrush}">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="{Binding BarFillWidth}" />
+                                                                        <ColumnDefinition Width="{Binding BarEmptyWidth}" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <Border Grid.Column="0" CornerRadius="2.5" Background="{Binding AccentBrush}" />
+                                                                </Grid>
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ROW 3: TOP APPLICATIONS + SYSTEM HEALTH & STRANGEVPN -->
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="8" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="12" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <DockPanel Grid.Row="0">
-                                <TextBlock DockPanel.Dock="Left" Text="// STRANGEVPN COMPANION INTEGRATION" Style="{StaticResource SectionHeader}" />
-                                <Border DockPanel.Dock="Right" CornerRadius="3" Padding="9,2" HorizontalAlignment="Right">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="Background" Value="{DynamicResource PillNeutralBgBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <TextBlock Text="{Binding CompanionStatusBadge}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.35*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Top Applications -->
+                            <Border Grid.Column="0" Style="{StaticResource HackerCard}" Padding="14,12">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                        <TextBlock DockPanel.Dock="Left" Text="{DynamicResource LocDashTopAppsTitle}" Style="{StaticResource SectionHeader}" />
+                                        <Button DockPanel.Dock="Right"
+                                                Content="{DynamicResource LocDashAllAppsBtn}"
+                                                Command="{Binding OpenActivityTabCommand}"
+                                                MinHeight="24"
+                                                Height="24"
+                                                Padding="10,0"
+                                                FontSize="11.5"
+                                                HorizontalAlignment="Right" />
+                                    </DockPanel>
+
+                                    <TextBlock Text="{DynamicResource LocDashTopAppsEmpty}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextDimBrush}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Margin="0,20">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                <Setter Property="Visibility" Value="Collapsed" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
+                                                    <DataTrigger Binding="{Binding HasDashboardTopApps}" Value="False">
+                                                        <Setter Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                </Border>
-                            </DockPanel>
-                            <TextBlock Grid.Row="2" Text="{Binding CompanionDetailText}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                            <TextBlock Grid.Row="4" TextWrapping="Wrap" Foreground="{DynamicResource TextDimBrush}" FontSize="12" LineHeight="18">
-                                AppRoute.UI controls AppRoute.Service over authenticated Named Pipes. Closing this window hides to tray and never interrupts background per-app routing or WFP fail-closed protection.
-                            </TextBlock>
+
+                                    <ItemsControl ItemsSource="{Binding DashboardTopApps}" Visibility="{Binding HasDashboardTopApps, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,7" ToolTip="{Binding ProxyShareTooltip}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="26" />
+                                                        <ColumnDefinition Width="136" />
+                                                        <ColumnDefinition Width="108" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="82" />
+                                                        <ColumnDefinition Width="72" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <Image Grid.Column="0" Source="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding ProcessName}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
+
+                                                    <Border Grid.Column="2" CornerRadius="3" Padding="6,1" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1">
+                                                        <TextBlock Text="{Binding RouteLabel}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding RouteAccentBrush}" MaxWidth="92" TextTrimming="CharacterEllipsis" />
+                                                    </Border>
+
+                                                    <Border Grid.Column="3" Height="6" CornerRadius="3" Background="{DynamicResource BgInputBrush}" VerticalAlignment="Center" Margin="6,0,10,0">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{Binding VolumeFillWidth}" />
+                                                                <ColumnDefinition Width="{Binding VolumeEmptyWidth}" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Grid.Column="0" CornerRadius="3" Background="{Binding RouteAccentBrush}" />
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <TextBlock Grid.Column="4" Text="{Binding TodayTotalText}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="5" Text="{Binding AllTimeTotalText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextDimBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Right: System Health, StrangeVPN & Quick Actions -->
+                            <Border Grid.Column="2" Style="{StaticResource HackerCard}" Padding="14,12">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock DockPanel.Dock="Left" Text="{DynamicResource LocDashSystemHealth}" Style="{StaticResource SectionHeader}" />
+                                        <Border DockPanel.Dock="Right" CornerRadius="3" Padding="8,2" HorizontalAlignment="Right">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource PillNeutralBgBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding CompanionStatusBadge}" FontFamily="Consolas" FontSize="11" FontWeight="Bold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </DockPanel>
+
+                                    <TextBlock Text="{Binding CompanionDetailText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding CompanionDetailText}" Margin="0,0,0,8" />
+
+                                    <!-- 2x2 Health Matrix -->
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="6" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource LocDashHealthEngine}" FontSize="10" Foreground="{DynamicResource TextDimBrush}" />
+                                                <TextBlock Text="{Binding DashboardEngineHealthText}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource LocDashHealthDns}" FontSize="10" Foreground="{DynamicResource TextDimBrush}" />
+                                                <TextBlock Text="{Binding DashboardDnsHealthText}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource LocDashHealthBoot}" FontSize="10" Foreground="{DynamicResource TextDimBrush}" />
+                                                <TextBlock Text="{Binding DashboardBootHealthText}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource LocDashHealthPolicy}" FontSize="10" Foreground="{DynamicResource TextDimBrush}" />
+                                                <TextBlock Text="{Binding DashboardRulesCountText}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Quick Navigation + Reset Counters -->
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Content="{DynamicResource LocDashQuickApps}" Command="{Binding OpenApplicationsTabCommand}" MinHeight="26" Height="26" Padding="9,0" FontSize="11" Margin="0,0,6,2" />
+                                        <Button Content="{DynamicResource LocDashQuickProxies}" Command="{Binding OpenProxiesTabCommand}" MinHeight="26" Height="26" Padding="9,0" FontSize="11" Margin="0,0,6,2" />
+                                        <Button Content="{DynamicResource LocDashQuickDns}" Command="{Binding OpenDnsTabCommand}" MinHeight="26" Height="26" Padding="9,0" FontSize="11" Margin="0,0,6,2" />
+                                        <Button Content="{DynamicResource LocDashResetStats}" Command="{Binding ResetTrafficStatsCommand}" Style="{StaticResource DangerButton}" MinHeight="26" Height="26" Padding="9,0" FontSize="11" Margin="0,0,0,2" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
                         </Grid>
-                    </Border>
-                </Grid>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
 
             <!-- 2. APPLICATIONS -->
-            <TabItem Header="APPLICATIONS">
+            <TabItem Header="{DynamicResource LocTabApplications}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -327,20 +727,50 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Add Rule + Route Preview Card -->
-                    <Border Grid.Row="0" Style="{StaticResource HackerCard}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="10" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="10" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                    <!-- Add Rule + Collapsible Route Preview Card -->
+                    <Border Grid.Row="0" Style="{StaticResource HackerCard}" Padding="14,11">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Left" Text="{DynamicResource LocAppAddSection}" Style="{StaticResource SectionHeader}" />
+                                <ToggleButton x:Name="RoutePreviewToggle"
+                                              DockPanel.Dock="Right"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              Cursor="Hand"
+                                              IsChecked="False"
+                                              ctrl:RichHint.Badge="DIAGNOSTICS"
+                                              ctrl:RichHint.Title="Dry-Run Route Preview"
+                                              ctrl:RichHint.Body="Expand to simulate which rule and proxy would handle a connection from the EXE below to any IP and Port using your current draft policy.">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border x:Name="Bd"
+                                                    Background="Transparent"
+                                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3"
+                                                    Padding="8,2">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="Arrow" Text="▸" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextDimBrush}" Margin="0,0,5,0" />
+                                                    <TextBlock Text="{DynamicResource LocAppRoutePreviewToggle}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Arrow" Property="Text" Value="▾" />
+                                                    <Setter TargetName="Arrow" Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                            </DockPanel>
 
-                            <TextBlock Grid.Row="0" Text="// ADD APPLICATION &amp; ROUTE PREVIEW" Style="{StaticResource SectionHeader}" />
-
-                            <Grid Grid.Row="2">
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="82" />
                                     <ColumnDefinition Width="*" />
@@ -351,26 +781,27 @@
                                     <ColumnDefinition Width="8" />
                                     <ColumnDefinition Width="116" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="EXE Path" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource LocAppExePath}" Style="{StaticResource FieldLabel}" />
                                 <TextBox Grid.Column="1" Text="{Binding NewRuleExePath, UpdateSourceTrigger=PropertyChanged}"
                                          ctrl:RichHint.Badge="ROUTING"
                                          ctrl:RichHint.Title="Application Executable Path"
                                          ctrl:RichHint.Body="Full path to the .exe you want to control. AppRoute matches processes by exact executable path so unrelated apps are never affected." />
-                                <Button Grid.Column="3" Content="Pick Process..." Click="PickProcessButton_Click" Style="{StaticResource CyanButton}"
+                                <Button Grid.Column="3" Content="{DynamicResource LocAppPickProcess}" Click="PickProcessButton_Click" Style="{StaticResource CyanButton}"
                                         ctrl:RichHint.Badge="ROUTING"
                                         ctrl:RichHint.Title="Pick From Running Applications"
                                         ctrl:RichHint.Body="Opens a live list of currently running Windows apps so you can add one or more executables without hunting for their .exe paths." />
-                                <Button Grid.Column="5" Content="Browse EXE..." Click="BrowseExeButton_Click"
+                                <Button Grid.Column="5" Content="{DynamicResource LocAppBrowseExe}" Click="BrowseExeButton_Click"
                                         ctrl:RichHint.Badge="ROUTING"
                                         ctrl:RichHint.Title="Browse For Executable"
                                         ctrl:RichHint.Body="Choose any .exe file on disk to create a routing rule before launching the application." />
-                                <Button Grid.Column="7" Content="Add Rule" Command="{Binding AddRuleCommand}" Style="{StaticResource PrimaryButton}"
+                                <Button Grid.Column="7" Content="{DynamicResource LocAppAddRule}" Command="{Binding AddRuleCommand}" Style="{StaticResource PrimaryButton}"
                                         ctrl:RichHint.Badge="ROUTING"
                                         ctrl:RichHint.Title="Add Application Rule"
                                         ctrl:RichHint.Body="Adds the executable to the rules table below. Click Apply Policy (or switch its 1-Click mode) to activate routing." />
                             </Grid>
 
-                            <Grid Grid.Row="4"
+                            <Grid Margin="0,10,0,0"
+                                  Visibility="{Binding IsChecked, ElementName=RoutePreviewToggle, Converter={StaticResource BoolToVis}}"
                                   ctrl:RichHint.Badge="DIAGNOSTICS"
                                   ctrl:RichHint.Title="Dry-Run Route Preview"
                                   ctrl:RichHint.Body="Simulates which rule and proxy would handle a connection from the EXE above to the given IP and Port using your current draft policy."
@@ -383,13 +814,13 @@
                                     <ColumnDefinition Width="14" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Preview IP" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource LocAppPreviewIp}" Style="{StaticResource FieldLabel}" />
                                 <TextBox Grid.Column="1" Text="{Binding PreviewDestIp, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Grid.Column="2" Text="Port" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                <TextBlock Grid.Column="2" Text="{DynamicResource LocAppPort}" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
                                 <TextBox Grid.Column="3" Text="{Binding PreviewDestPort, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Grid.Column="5" Text="{Binding PreviewSummary}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource AccentCyanBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding PreviewSummary}" />
                             </Grid>
-                        </Grid>
+                        </StackPanel>
                     </Border>
 
                     <!-- System-Wide Global Default / TUN Mode Bar (pinned above Row #0) -->
@@ -449,7 +880,7 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="ALL" FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource LocGlobalAllBadge}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
@@ -466,7 +897,7 @@
                                         </TextBlock>
                                     </Border>
 
-                                    <TextBlock Text="All Applications"
+                                    <TextBlock Text="{DynamicResource LocGlobalAllApps}"
                                                FontSize="14"
                                                FontWeight="Bold"
                                                Foreground="{DynamicResource TextPrimaryBrush}"
@@ -517,42 +948,42 @@
 
                             <!-- Big 1-Click Mode Buttons: Proxy (Global TUN) / Direct / Block (Kill Switch) -->
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Proxy" Click="GlobalModeProxy_Click" Width="84" MinHeight="36" Height="36" Padding="0" Margin="0,0,6,0" FontSize="13">
+                                <Button Content="{DynamicResource LocModeProxy}" Click="GlobalModeProxy_Click" MinWidth="84" MinHeight="36" Height="36" Padding="10,0" Margin="0,0,6,0" FontSize="13">
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
                                                     <Setter Property="Background" Value="{DynamicResource AccentGreenBtnBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBrush}" />
-                                                    <Setter Property="Foreground" Value="White" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBtnFgBrush}" />
                                                     <Setter Property="FontWeight" Value="Bold" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Button.Style>
                                 </Button>
-                                <Button Content="Direct" Click="GlobalModeDirect_Click" Width="84" MinHeight="36" Height="36" Padding="0" Margin="0,0,6,0" FontSize="13">
+                                <Button Content="{DynamicResource LocModeDirect}" Click="GlobalModeDirect_Click" MinWidth="84" MinHeight="36" Height="36" Padding="10,0" Margin="0,0,6,0" FontSize="13">
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding GlobalRoute.IsDirectMode}" Value="True">
                                                     <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
-                                                    <Setter Property="Foreground" Value="White" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
                                                     <Setter Property="FontWeight" Value="Bold" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Button.Style>
                                 </Button>
-                                <Button Content="Block" Click="GlobalModeBlock_Click" Width="84" MinHeight="36" Height="36" Padding="0" FontSize="13">
+                                <Button Content="{DynamicResource LocModeBlock}" Click="GlobalModeBlock_Click" MinWidth="84" MinHeight="36" Height="36" Padding="10,0" FontSize="13">
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding GlobalRoute.IsBlockMode}" Value="True">
                                                     <Setter Property="Background" Value="{DynamicResource AccentRedBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentRedSoftBrush}" />
-                                                    <Setter Property="Foreground" Value="White" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BlockBtnBorderBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource BlockBtnFgBrush}" />
                                                     <Setter Property="FontWeight" Value="Bold" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -571,6 +1002,16 @@
                                       ctrl:RichHint.Badge="GLOBAL TUN"
                                       ctrl:RichHint.Title="System-Wide Primary Proxy"
                                       ctrl:RichHint.Body="Proxy tunnel used for all applications when All Applications is set to Proxy. Specific app rules below still override this choice.">
+                                <ComboBox.Style>
+                                    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                        <Setter Property="Opacity" Value="0.48" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding GlobalRoute.IsProxyMode}" Value="True">
+                                                <Setter Property="Opacity" Value="1.0" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ComboBox.Style>
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -698,7 +1139,10 @@
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <!-- PRIO -->
-                            <DataGridTemplateColumn Header="PRIO" Width="56">
+                            <DataGridTemplateColumn Width="58">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="{DynamicResource LocColPrio}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid VerticalAlignment="Center">
@@ -726,7 +1170,10 @@
                             </DataGridTemplateColumn>
 
                             <!-- APPLICATION (Normal row vs Built-in Test Bench row #0) -->
-                            <DataGridTemplateColumn Header="APPLICATION" Width="*" MinWidth="350">
+                            <DataGridTemplateColumn Width="*" MinWidth="350">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="{DynamicResource LocColApplication}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid VerticalAlignment="Center">
@@ -918,6 +1365,7 @@
                                                                     <DataTrigger Binding="{Binding DataContext.IsTestBenchRunning, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                                                         <Setter Property="Background" Value="{DynamicResource AccentAmberBtnBrush}" />
                                                                         <Setter Property="BorderBrush" Value="{DynamicResource AccentAmberBrush}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AmberBtnFgBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -931,7 +1379,6 @@
                                                             <TextBlock Text="{Binding DataContext.TestBenchRunButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                        FontFamily="Segoe UI Semibold"
                                                                        FontSize="12"
-                                                                       Foreground="White"
                                                                        VerticalAlignment="Center" />
                                                         </StackPanel>
                                                     </Button>
@@ -963,50 +1410,53 @@
                             </DataGridTemplateColumn>
 
                             <!-- MODE (1-CLICK) -->
-                            <DataGridTemplateColumn Header="MODE (1-CLICK)" Width="218">
+                            <DataGridTemplateColumn Width="256">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="{DynamicResource LocColMode}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left"
                                                     ctrl:RichHint.Badge="ROUTING"
                                                     ctrl:RichHint.Title="1-Click Route Mode"
-                                                    ctrl:RichHint.Body="Proxy routes this app through the selected proxy tunnel. Direct bypasses proxies and uses your normal network. Block denies all network traffic for this app (fail-closed)."
+                                                    ctrl:RichHint.Body="Proxy routes this app through the selected proxy tunnel. Direct bypasses proxies and uses your normal network. Block denies all network traffic for this app (fail-closed). When a domain filter is set, the active button shows (N) for Only N domains or (-N) for Except N domains."
                                                     ctrl:RichHint.Tip="Clicking a mode button applies immediately when connected as Administrator.">
-                                            <Button Content="Proxy" Click="RuleModeProxy_Click" Width="66" MinHeight="28" Height="28" Padding="0" Margin="0,0,5,0" FontSize="12">
+                                            <Button Content="{Binding ProxyModeButtonLabel}" Click="RuleModeProxy_Click" MinWidth="70" MinHeight="28" Height="28" Padding="8,0" Margin="0,0,5,0" FontSize="12">
                                                 <Button.Style>
                                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsProxyMode}" Value="True">
                                                                 <Setter Property="Background" Value="{DynamicResource AccentGreenBtnBrush}" />
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBrush}" />
-                                                                <Setter Property="Foreground" Value="White" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBtnFgBrush}" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Button.Style>
                                             </Button>
-                                            <Button Content="Direct" Click="RuleModeDirect_Click" Width="66" MinHeight="28" Height="28" Padding="0" Margin="0,0,5,0" FontSize="12">
+                                            <Button Content="{Binding DirectModeButtonLabel}" Click="RuleModeDirect_Click" MinWidth="72" MinHeight="28" Height="28" Padding="8,0" Margin="0,0,5,0" FontSize="12">
                                                 <Button.Style>
                                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsDirectMode}" Value="True">
                                                                 <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
-                                                                <Setter Property="Foreground" Value="White" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Button.Style>
                                             </Button>
-                                            <Button Content="Block" Click="RuleModeBlock_Click" Width="64" MinHeight="28" Height="28" Padding="0" FontSize="12">
+                                            <Button Content="{Binding BlockModeButtonLabel}" Click="RuleModeBlock_Click" MinWidth="62" MinHeight="28" Height="28" Padding="8,0" FontSize="12">
                                                 <Button.Style>
                                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsBlockMode}" Value="True">
                                                                 <Setter Property="Background" Value="{DynamicResource AccentRedBrush}" />
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentRedSoftBrush}" />
-                                                                <Setter Property="Foreground" Value="White" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource BlockBtnBorderBrush}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource BlockBtnFgBrush}" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -1019,7 +1469,10 @@
                             </DataGridTemplateColumn>
 
                             <!-- PROXY -->
-                            <DataGridTemplateColumn Header="PROXY" Width="236">
+                            <DataGridTemplateColumn Width="228">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="{DynamicResource LocColProxy}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <ComboBox ItemsSource="{Binding DataContext.Proxies, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -1029,8 +1482,18 @@
                                                   VerticalAlignment="Center"
                                                   ctrl:RichHint.Badge="PROXY"
                                                   ctrl:RichHint.Title="Primary Proxy Server"
-                                                  ctrl:RichHint.Body="Selects which proxy tunnel carries this application's traffic when Mode is set to Proxy. Green dot = live StrangeVPN companion, Cyan = manual proxy, Gray = offline."
+                                                  ctrl:RichHint.Body="Selects which proxy tunnel carries this application's traffic when Mode is set to Proxy. Dimmed when Mode is Direct or Block (remembered for when you switch back to Proxy)."
                                                   ctrl:RichHint.Tip="Click Apply Policy after changing a proxy (or click Test on row 0 to apply and test in one click).">
+                                            <ComboBox.Style>
+                                                <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                                    <Setter Property="Opacity" Value="0.48" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsProxyMode}" Value="True">
+                                                            <Setter Property="Opacity" Value="1.0" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ComboBox.Style>
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -1070,7 +1533,10 @@
                             </DataGridTemplateColumn>
 
                             <!-- CHILDREN -->
-                            <DataGridTemplateColumn Header="CHILDREN" Width="82">
+                            <DataGridTemplateColumn Width="82">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="{DynamicResource LocColChildren}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <CheckBox IsChecked="{Binding IncludeChildren, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -1098,49 +1564,82 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <!-- DOMAINS (SNI) -->
-                            <DataGridTemplateColumn Header="DOMAINS (SNI)" Width="126">
+                            <!-- DOMAINS (SNI) / SCOPE -->
+                            <DataGridTemplateColumn Width="148">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="{DynamicResource LocColDomains}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid VerticalAlignment="Center"
                                               ToolTip="{Binding DomainsTooltip}"
-                                              ctrl:RichHint.Badge="SNI FILTER"
-                                              ctrl:RichHint.Title="Domain Whitelist (TLS SNI)"
-                                              ctrl:RichHint.Body="Optional domain filter. Empty ('All') means this rule applies to ALL traffic of the app. Adding domains restricts this rule to ONLY those domains (for example, *.youtube.com), leaving all other traffic to lower rules or Direct."
-                                              ctrl:RichHint.Tip="Click the pencil button to view, add, or remove domains.">
+                                              ctrl:RichHint.Badge="SNI SCOPE"
+                                              ctrl:RichHint.Title="Domain Scope (Only Listed / Except Listed)"
+                                              ctrl:RichHint.Body="Controls which domains this rule applies to. 'All traffic' routes the entire app. 'Only N' applies this rule ONLY to those N domains (other traffic skips it). 'Except N' applies this rule to ALL traffic except those N excluded domains."
+                                              ctrl:RichHint.Tip="Click the pencil button to pick presets, add domains, or switch between Only Listed and Except Listed.">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0"
-                                                    CornerRadius="3"
-                                                    Padding="7,3"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="Transparent" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding HasDomainFilter}" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="{Binding DomainsSummary}" FontFamily="Consolas" FontSize="11.5" TextTrimming="CharacterEllipsis">
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <Border CornerRadius="3"
+                                                        Padding="7,2"
+                                                        BorderThickness="1"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="Transparent" />
+                                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsIncludeOnlyDomainMode}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource PillBgBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsExcludeDomainMode}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource PillWarnBgBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource PillWarnBorderBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding DomainsSummary}" FontFamily="Consolas" FontSize="11" TextTrimming="CharacterEllipsis">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsIncludeOnlyDomainMode}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
+                                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsExcludeDomainMode}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
+                                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                                <TextBlock Text="{Binding DomainsTargetSublabel}"
+                                                           Visibility="{Binding HasDomainsTargetSublabel, Converter={StaticResource BoolToVis}}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="9.5"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="2,2,0,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding HasDomainFilter}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentCyanBrush}" />
-                                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                                <DataTrigger Binding="{Binding IsDomainsNoOpWarning}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentAmberBrush}" />
+                                                                    <Setter Property="FontWeight" Value="SemiBold" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
-                                            </Border>
+                                            </StackPanel>
 
                                             <Button Grid.Column="1"
                                                     Click="EditRuleDomains_Click"
@@ -1164,7 +1663,10 @@
                             </DataGridTemplateColumn>
 
                             <!-- FALLBACK PROXIES -->
-                            <DataGridTemplateColumn Header="FALLBACK" Width="122">
+                            <DataGridTemplateColumn Width="122">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="{DynamicResource LocColFallback}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid VerticalAlignment="Center"
@@ -1239,15 +1741,15 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <Button Content="Move Up" Command="{Binding MoveRuleUpCommand}" Width="100" Margin="0,0,8,0"
+                            <Button Content="{DynamicResource LocMoveUp}" Command="{Binding MoveRuleUpCommand}" MinWidth="96" Margin="0,0,8,0"
                                     ctrl:RichHint.Badge="PRIORITY"
                                     ctrl:RichHint.Title="Increase Rule Priority"
                                     ctrl:RichHint.Body="Moves the selected rule higher in the table. Lower priority numbers are evaluated first when multiple rules match the same executable (for example, domain-specific rules above a catch-all rule)." />
-                            <Button Content="Move Down" Command="{Binding MoveRuleDownCommand}" Width="108" Margin="0,0,8,0"
+                            <Button Content="{DynamicResource LocMoveDown}" Command="{Binding MoveRuleDownCommand}" MinWidth="104" Margin="0,0,8,0"
                                     ctrl:RichHint.Badge="PRIORITY"
                                     ctrl:RichHint.Title="Decrease Rule Priority"
                                     ctrl:RichHint.Body="Moves the selected rule lower in the evaluation order." />
-                            <Button Content="Remove Rule" Command="{Binding RemoveRuleCommand}" Style="{StaticResource DangerButton}" Width="120"
+                            <Button Content="{DynamicResource LocRemoveRule}" Command="{Binding RemoveRuleCommand}" Style="{StaticResource DangerButton}" MinWidth="116"
                                     ctrl:RichHint.Badge="ROUTING"
                                     ctrl:RichHint.Title="Remove Selected Rule"
                                     ctrl:RichHint.Body="Deletes the selected application rule from the draft policy. The pinned Test Bench rule (#0) cannot be removed." />
@@ -1261,9 +1763,9 @@
                                     BorderBrush="{DynamicResource PillWarnBorderBrush}"
                                     BorderThickness="1"
                                     Visibility="{Binding HasUnsavedPolicyChanges, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="● UNSAVED CHANGES" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentAmberBrush}" />
+                                <TextBlock Text="{DynamicResource LocUnsavedBadge}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentAmberBrush}" />
                             </Border>
-                            <Button Content="Apply Policy" Command="{Binding ApplyPolicyCommand}" Style="{StaticResource PrimaryButton}" Width="154"
+                            <Button Content="{DynamicResource LocApplyPolicy}" Command="{Binding ApplyPolicyCommand}" Style="{StaticResource PrimaryButton}" MinWidth="154"
                                     ctrl:RichHint.Badge="POLICY"
                                     ctrl:RichHint.Title="Apply Routing Policy"
                                     ctrl:RichHint.Body="Validates and pushes all application rules and proxy changes to AppRoute.Service atomically. Active connections matching changed rules are refreshed immediately." />
@@ -1273,7 +1775,7 @@
             </TabItem>
 
             <!-- 3. PROXIES -->
-            <TabItem Header="PROXIES">
+            <TabItem Header="{DynamicResource LocTabProxies}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" MinHeight="330" />
@@ -1293,7 +1795,7 @@
                         <Border Grid.Column="0" Style="{StaticResource HackerCard}">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                                    <TextBlock DockPanel.Dock="Left" Text="// SAVED PROXIES" Style="{StaticResource SectionHeader}" />
+                                    <TextBlock DockPanel.Dock="Left" Text="{DynamicResource LocProxiesSaved}" Style="{StaticResource SectionHeader}" />
                                     <Border DockPanel.Dock="Right" CornerRadius="3" Padding="8,2" HorizontalAlignment="Right">
                                         <Border.Style>
                                             <Style TargetType="Border">
@@ -1328,16 +1830,16 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Button Grid.Column="0" Content="+ New Proxy" Command="{Binding AddProxyCommand}" Style="{StaticResource CyanButton}" Width="116"
+                                    <Button Grid.Column="0" Content="{DynamicResource LocProxiesNew}" Command="{Binding AddProxyCommand}" Style="{StaticResource CyanButton}" MinWidth="116"
                                             ctrl:RichHint.Badge="PROXY"
                                             ctrl:RichHint.Title="Create Manual Proxy"
                                             ctrl:RichHint.Body="Opens a blank proxy draft in the right-hand editor panel where you can test and save a SOCKS5 or HTTP/HTTPS proxy." />
-                                    <Button Grid.Column="2" Content="Remove" Command="{Binding RemoveProxyCommand}" Style="{StaticResource DangerButton}" Width="88"
+                                    <Button Grid.Column="2" Content="{DynamicResource LocProxiesRemove}" Command="{Binding RemoveProxyCommand}" Style="{StaticResource DangerButton}" MinWidth="88"
                                             ctrl:RichHint.Badge="PROXY"
                                             ctrl:RichHint.Title="Delete Manual Proxy"
                                             ctrl:RichHint.Body="Removes the selected manual proxy and immediately updates the active policy. StrangeVPN companion proxies are auto-managed and cannot be deleted manually." />
                                     <TextBlock Grid.Column="3"
-                                               Text="Select a proxy to edit or test on the right."
+                                               Text="{DynamicResource LocProxiesSelectHint}"
                                                FontFamily="Consolas"
                                                FontSize="11"
                                                Foreground="{DynamicResource TextDimBrush}"
@@ -1358,7 +1860,10 @@
                                         </Style>
                                     </DataGrid.RowStyle>
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="SOURCE" Width="88">
+                                        <DataGridTemplateColumn Width="88">
+                                            <DataGridTemplateColumn.Header>
+                                                <TextBlock Text="{DynamicResource LocColSource}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                            </DataGridTemplateColumn.Header>
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border CornerRadius="3" Padding="6,2" HorizontalAlignment="Left">
@@ -1388,9 +1893,21 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="*" MinWidth="100" IsReadOnly="True" />
-                                        <DataGridTextColumn Header="HOST" Binding="{Binding Host}" Width="98" IsReadOnly="True" />
-                                        <DataGridTextColumn Header="PORT" Binding="{Binding Port}" Width="54" IsReadOnly="True" />
+                                        <DataGridTextColumn Binding="{Binding Name}" Width="*" MinWidth="100" IsReadOnly="True">
+                                            <DataGridTextColumn.Header>
+                                                <TextBlock Text="{DynamicResource LocColName}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                            </DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Binding="{Binding Host}" Width="98" IsReadOnly="True">
+                                            <DataGridTextColumn.Header>
+                                                <TextBlock Text="{DynamicResource LocColHost}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                            </DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Binding="{Binding Port}" Width="54" IsReadOnly="True">
+                                            <DataGridTextColumn.Header>
+                                                <TextBlock Text="{DynamicResource LocColPort}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                            </DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="UDP" Binding="{Binding UdpBadge}" Width="46" IsReadOnly="True" />
                                     </DataGrid.Columns>
                                 </DataGrid>
@@ -1442,8 +1959,8 @@
                                     <StackPanel Orientation="Horizontal"
                                                 HorizontalAlignment="Right"
                                                 Visibility="{Binding IsNewProxyDraft, Converter={StaticResource BoolToVis}}">
-                                        <Button Content="Cancel" Command="{Binding CancelNewProxyDraftCommand}" Width="92" Margin="0,0,8,0" />
-                                        <Button Content="Add &amp; Apply Proxy" Command="{Binding CommitDraftProxyCommand}" Style="{StaticResource PrimaryButton}" Width="166"
+                                        <Button Content="{DynamicResource LocProxyCancel}" Command="{Binding CancelNewProxyDraftCommand}" MinWidth="92" Margin="0,0,8,0" />
+                                        <Button Content="{DynamicResource LocProxyAddApply}" Command="{Binding CommitDraftProxyCommand}" Style="{StaticResource PrimaryButton}" MinWidth="166"
                                                 ctrl:RichHint.Badge="PROXY"
                                                 ctrl:RichHint.Title="Add &amp; Activate New Proxy"
                                                 ctrl:RichHint.Body="Validates this proxy, saves any entered credentials to Windows DPAPI, adds it to your Saved Proxies list, and immediately applies it to AppRoute.Service." />
@@ -1456,7 +1973,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0"
-                                                   Text="Changes to name, host, port, or options require Save &amp; Apply."
+                                                   Text="{DynamicResource LocProxySaveHint}"
                                                    FontFamily="Consolas"
                                                    FontSize="11"
                                                    Foreground="{DynamicResource TextDimBrush}"
@@ -1464,11 +1981,11 @@
                                                    TextTrimming="CharacterEllipsis"
                                                    Margin="0,0,10,0" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                            <Button Content="Revert" Command="{Binding RevertSelectedProxyCommand}" Width="86" Margin="0,0,8,0"
+                                            <Button Content="{DynamicResource LocProxyRevert}" Command="{Binding RevertSelectedProxyCommand}" MinWidth="86" Margin="0,0,8,0"
                                                     ctrl:RichHint.Badge="PROXY"
                                                     ctrl:RichHint.Title="Discard Unsaved Edits"
                                                     ctrl:RichHint.Body="Restores all fields of this proxy back to the last saved configuration." />
-                                            <Button Content="Save &amp; Apply" Command="{Binding SaveSelectedProxyCommand}" Style="{StaticResource PrimaryButton}" Width="140"
+                                            <Button Content="{DynamicResource LocProxySaveApply}" Command="{Binding SaveSelectedProxyCommand}" Style="{StaticResource PrimaryButton}" MinWidth="140"
                                                     ctrl:RichHint.Badge="PROXY"
                                                     ctrl:RichHint.Title="Save Proxy Changes"
                                                     ctrl:RichHint.Body="Saves edits made in this panel and immediately applies them to AppRoute.Service."
@@ -1499,11 +2016,11 @@
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-                                                        <Setter Property="Text" Value="COMPANION LOCKED · StrangeVPN is offline. This route stays preserved and will re-activate automatically when StrangeVPN connects." />
+                                                        <Setter Property="Text" Value="{DynamicResource LocProxyCompanionOffline}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsCompanionOnline}" Value="True">
                                                                 <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
-                                                                <Setter Property="Text" Value="COMPANION LIVE · Auto-managed by StrangeVPN (read-only, cannot be deleted). Updates automatically when routes change." />
+                                                                <Setter Property="Text" Value="{DynamicResource LocProxyCompanionLive}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1527,38 +2044,38 @@
                                                 <RowDefinition Height="34" />
                                             </Grid.RowDefinitions>
 
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource LocFieldName}" Style="{StaticResource FieldLabel}" />
                                             <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-                                            <TextBlock Grid.Row="0" Grid.Column="3" Text="Protocol" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="3" Text="{DynamicResource LocFieldProtocol}" Style="{StaticResource FieldLabel}" />
                                             <ComboBox Grid.Row="0" Grid.Column="4" SelectedItem="{Binding Protocol}"
                                                       ItemsSource="{Binding DataContext.AvailableProtocols, RelativeSource={RelativeSource AncestorType=Window}}"
                                                       ctrl:RichHint.Badge="PROXY"
                                                       ctrl:RichHint.Title="Proxy Protocol"
                                                       ctrl:RichHint.Body="SOCKS5 supports both TCP and UDP (QUIC, voice, DNS). HTTP/HTTPS CONNECT supports TCP tunnels only." />
 
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Host / IP" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource LocFieldHost}" Style="{StaticResource FieldLabel}" />
                                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
-                                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Port" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="3" Text="{DynamicResource LocFieldPort}" Style="{StaticResource FieldLabel}" />
                                             <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" />
 
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Bootstrap IP" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource LocFieldBootstrapIp}" Style="{StaticResource FieldLabel}" />
                                             <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding ConnectAddress, UpdateSourceTrigger=PropertyChanged}"
                                                      ctrl:RichHint.Badge="SECURITY"
                                                      ctrl:RichHint.Title="Bootstrap IP Address (Optional)"
                                                      ctrl:RichHint.Body="Required only when Host is a domain name instead of an IP address. Lets AppRoute connect directly to the proxy without leaking a system DNS lookup first." />
 
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Outbound NIC" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource LocFieldOutboundNic}" Style="{StaticResource FieldLabel}" />
                                             <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding OutboundInterfaceId, UpdateSourceTrigger=PropertyChanged}"
                                                      ctrl:RichHint.Badge="NETWORK"
                                                      ctrl:RichHint.Title="Outbound Network Adapter (Optional)"
                                                      ctrl:RichHint.Body="Pin proxy connections to a specific physical network adapter (GUID or adapter name) so AppRoute bypasses third-party VPN TUN interfaces." />
 
                                             <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <CheckBox Content="Strict NIC (fail-closed)" IsChecked="{Binding StrictInterfaceBinding}" Margin="0,0,20,0"
+                                                <CheckBox Content="{DynamicResource LocFieldStrictNic}" IsChecked="{Binding StrictInterfaceBinding}" Margin="0,0,20,0"
                                                           ctrl:RichHint.Badge="SECURITY"
                                                           ctrl:RichHint.Title="Strict Adapter Binding"
                                                           ctrl:RichHint.Body="If the specified Outbound NIC is unavailable, fail closed instead of falling back to another network interface." />
-                                                <CheckBox Content="SOCKS5 UDP ASSOCIATE" IsChecked="{Binding EnableUdpAssociate}"
+                                                <CheckBox Content="{DynamicResource LocFieldSocks5Udp}" IsChecked="{Binding EnableUdpAssociate}"
                                                           ctrl:RichHint.Badge="TRANSPORT"
                                                           ctrl:RichHint.Title="SOCKS5 UDP ASSOCIATE"
                                                           ctrl:RichHint.Body="Enables UDP tunneling through this SOCKS5 proxy for apps with UDP enabled (required for HTTP/3 QUIC, voice chat, and raw UDP:53)." />
@@ -1582,11 +2099,11 @@
                                                 <ColumnDefinition Width="6" />
                                                 <ColumnDefinition Width="106" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Auth (Opt.)" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource LocFieldAuthOpt}" Style="{StaticResource FieldLabel}" />
                                             <TextBox Grid.Column="1" Text="{Binding SecretUserName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Username (optional)" />
                                             <TextBox Grid.Column="3" Text="{Binding SecretPassword, UpdateSourceTrigger=PropertyChanged}" ToolTip="Password (optional)" />
-                                            <Button Grid.Column="5" Content="Save Secret" Command="{Binding SaveSecretCommand}" Padding="6,0" />
-                                            <Button Grid.Column="7" Content="Delete Secret" Command="{Binding DeleteSecretCommand}" Padding="6,0" />
+                                            <Button Grid.Column="5" Content="{DynamicResource LocSaveSecret}" Command="{Binding SaveSecretCommand}" Padding="6,0" />
+                                            <Button Grid.Column="7" Content="{DynamicResource LocDeleteSecret}" Command="{Binding DeleteSecretCommand}" Padding="6,0" />
                                         </Grid>
 
                                         <!-- Test row -->
@@ -1599,10 +2116,10 @@
                                                 <ColumnDefinition Width="8" />
                                                 <ColumnDefinition Width="124" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Test Target" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource LocFieldTestTarget}" Style="{StaticResource FieldLabel}" />
                                             <TextBox Grid.Column="1" Text="{Binding TestTargetHost, UpdateSourceTrigger=PropertyChanged}" />
                                             <TextBox Grid.Column="3" Text="{Binding TestTargetPortText, UpdateSourceTrigger=PropertyChanged}" />
-                                            <Button Grid.Column="5" Content="Test Proxy" Command="{Binding TestProxyCommand}" Style="{StaticResource CyanButton}"
+                                            <Button Grid.Column="5" Content="{DynamicResource LocTestProxy}" Command="{Binding TestProxyCommand}" Style="{StaticResource CyanButton}"
                                                     ctrl:RichHint.Badge="DIAGNOSTICS"
                                                     ctrl:RichHint.Title="Verify Proxy Connectivity"
                                                     ctrl:RichHint.Body="Asks AppRoute.Service to open a live test tunnel through this proxy to the target host:port and reports latency or errors before you assign it to apps." />
@@ -1665,21 +2182,21 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Column="0" Text="// OPEN PROXY DISCOVERY (NO-AUTH)" Style="{StaticResource SectionHeader}" Margin="0,0,14,0" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource LocDiscoveryHeader}" Style="{StaticResource SectionHeader}" Margin="0,0,14,0" />
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="Scan Localhost" Command="{Binding DiscoverLocalhostCommand}" Style="{StaticResource CyanButton}" Width="126" Margin="0,0,8,0"
+                                    <Button Content="{DynamicResource LocScanLocalhost}" Command="{Binding DiscoverLocalhostCommand}" Style="{StaticResource CyanButton}" MinWidth="126" Margin="0,0,8,0"
                                             ctrl:RichHint.Badge="DISCOVERY"
                                             ctrl:RichHint.Title="Scan Localhost Listening Ports"
                                             ctrl:RichHint.Body="Probes local listening TCP ports on 127.0.0.1 to find open SOCKS5 or HTTP proxies exposed by local VPN or SSH clients." />
-                                    <Button Content="Scan LAN" Command="{Binding DiscoverLanCommand}" Width="100" Margin="0,0,12,0"
+                                    <Button Content="{DynamicResource LocScanLan}" Command="{Binding DiscoverLanCommand}" MinWidth="96" Margin="0,0,12,0"
                                             ctrl:RichHint.Badge="DISCOVERY"
                                             ctrl:RichHint.Title="Scan Local Network (LAN)"
                                             ctrl:RichHint.Body="Scans your local subnet on the specified LAN Ports to discover passwordless proxies hosted on routers or other machines." />
-                                    <TextBlock Text="LAN Ports:" Style="{StaticResource FieldLabel}" FontSize="12" Margin="0,0,6,0" />
-                                    <TextBox Text="{Binding LanScanPortsText, UpdateSourceTrigger=PropertyChanged}" Width="240" FontSize="12" Margin="0,0,8,0" />
-                                    <Button Content="Stop" Command="{Binding CancelDiscoveryCommand}" Width="70" Margin="0,0,6,0" />
-                                    <Button Content="Clear" Command="{Binding ClearDiscoveredCommand}" Width="74" />
+                                    <TextBlock Text="{DynamicResource LocLanPorts}" Style="{StaticResource FieldLabel}" FontSize="12" Margin="0,0,6,0" />
+                                    <TextBox Text="{Binding LanScanPortsText, UpdateSourceTrigger=PropertyChanged}" Width="220" FontSize="12" Margin="0,0,8,0" />
+                                    <Button Content="{DynamicResource LocStopBtn}" Command="{Binding CancelDiscoveryCommand}" MinWidth="68" Margin="0,0,6,0" />
+                                    <Button Content="{DynamicResource LocClearBtn}" Command="{Binding ClearDiscoveredCommand}" MinWidth="74" />
                                 </StackPanel>
                             </Grid>
 
@@ -1763,7 +2280,7 @@
                                                                 </Style>
                                                             </Button.Style>
                                                         </Button>
-                                                        <Button Grid.Column="2" Content="Test" Click="TestDiscoveredProxy_Click" MinHeight="28" Height="28" Padding="0" FontSize="12" />
+                                                        <Button Grid.Column="2" Content="{DynamicResource LocTestBtn}" Click="TestDiscoveredProxy_Click" MinHeight="28" Height="28" Padding="0" FontSize="12" />
                                                     </Grid>
                                                 </StackPanel>
                                             </Border>
@@ -1777,14 +2294,14 @@
             </TabItem>
 
             <!-- 4. DNS -->
-            <TabItem Header="DNS">
+            <TabItem Header="{DynamicResource LocTabDns}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <!-- Encrypted DNS (DoH) Card -->
                         <Border Style="{StaticResource HackerCard}" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="// ENCRYPTED DNS (DNS-OVER-HTTPS)" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
-                                <TextBlock Text="Optional host-wide DNS encryption. By default Windows uses your normal System DNS. Turn this on only if you want all DNS lookups on this PC encrypted over HTTPS through a proxy."
+                                <TextBlock Text="{DynamicResource LocDnsSection}" Style="{StaticResource SectionHeader}" Margin="0,0,0,6" />
+                                <TextBlock Text="{DynamicResource LocDnsIntro}"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            FontSize="12"
                                            LineHeight="18"
@@ -1792,14 +2309,14 @@
                                            Margin="0,0,0,12" />
 
                                 <!-- Master Toggle -->
-                                <CheckBox Content="Enable Encrypted DNS (Global Secure DNS via DoH)"
+                                <CheckBox Content="{DynamicResource LocDnsEnableCheck}"
                                           IsChecked="{Binding UseGlobalSecureDns}"
                                           FontWeight="SemiBold"
                                           ctrl:RichHint.Badge="DNS"
                                           ctrl:RichHint.Title="Encrypted DNS-over-HTTPS Mode"
                                           ctrl:RichHint.Body="Starts an internal local DNS server on 127.0.0.1:53 inside AppRoute.Service and forwards queries over encrypted HTTPS through your selected proxy instead of plain-text ISP DNS."
                                           ctrl:RichHint.Tip="Safe to toggle on and off anytime. Click Restore System DNS if you ever want to immediately revert Windows network adapters." />
-                                <TextBlock Text="Turns on AppRoute's local encrypted resolver and tunnels DNS requests via HTTPS through your chosen proxy. Prevents your ISP or local network from seeing or tampering with DNS queries."
+                                <TextBlock Text="{DynamicResource LocDnsEnableDesc}"
                                            Foreground="{DynamicResource TextDimBrush}"
                                            FontSize="11.5"
                                            LineHeight="16.5"
@@ -1818,22 +2335,22 @@
                                         <ColumnDefinition Width="96" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="DoH Host" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LocDnsDohHost}" Style="{StaticResource FieldLabel}" />
                                     <TextBox Grid.Column="1" Text="{Binding DohHost, UpdateSourceTrigger=PropertyChanged}"
                                              ctrl:RichHint.Badge="DNS"
                                              ctrl:RichHint.Title="DoH Provider Hostname"
                                              ctrl:RichHint.Body="DNS-over-HTTPS resolver hostname (for example, dns.quad9.net or cloudflare-dns.com) used for TLS certificate verification and HTTP Host header." />
-                                    <TextBlock Grid.Column="2" Text="Port" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="2" Text="{DynamicResource LocFieldPort}" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
                                     <TextBox Grid.Column="3" Text="{Binding DohPortText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Column="4" Text="Path" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="4" Text="{DynamicResource LocDnsPath}" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
                                     <TextBox Grid.Column="5" Text="{Binding DohPath, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Column="6" Text="Bootstrap IP" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="6" Text="{DynamicResource LocFieldBootstrapIp}" Style="{StaticResource FieldLabel}" HorizontalAlignment="Right" Margin="0,0,8,0" />
                                     <TextBox Grid.Column="7" Text="{Binding DohBootstrapIp, UpdateSourceTrigger=PropertyChanged}"
                                              ctrl:RichHint.Badge="DNS"
                                              ctrl:RichHint.Title="DoH Bootstrap IP"
                                              ctrl:RichHint.Body="Direct IP address of the DoH server (for example, 9.9.9.9 for Quad9 or 1.1.1.1 for Cloudflare) so AppRoute can reach it without needing an unencrypted DNS lookup first." />
                                 </Grid>
-                                <TextBlock Text="Upstream DoH server details. Bootstrap IP lets AppRoute connect directly to the DoH server by IP without relying on system DNS."
+                                <TextBlock Text="{DynamicResource LocDnsUpstreamDesc}"
                                            Foreground="{DynamicResource TextDimBrush}"
                                            FontSize="11.5"
                                            TextWrapping="Wrap"
@@ -1846,7 +2363,7 @@
                                         <ColumnDefinition Width="340" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="DoH Proxy" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource LocDnsDohProxy}" Style="{StaticResource FieldLabel}" />
                                     <ComboBox Grid.Column="1"
                                               ItemsSource="{Binding Proxies}"
                                               SelectedValue="{Binding SelectedDnsProxyId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -1856,7 +2373,7 @@
                                               ctrl:RichHint.Title="Proxy Used For DoH Queries"
                                               ctrl:RichHint.Body="Selects which proxy tunnel AppRoute uses to reach the DoH server when Encrypted DNS is enabled." />
                                     <TextBlock Grid.Column="2"
-                                               Text="Proxy tunnel used to forward encrypted DoH lookups."
+                                               Text="{DynamicResource LocDnsDohProxyDesc}"
                                                Foreground="{DynamicResource TextDimBrush}"
                                                FontSize="11.5"
                                                VerticalAlignment="Center"
@@ -1867,24 +2384,24 @@
 
                                 <!-- Sub-options with clear individual explanations -->
                                 <StackPanel Margin="0,0,0,12">
-                                    <CheckBox Content="Set Host Adapters to 127.0.0.1 / ::1"
+                                    <CheckBox Content="{DynamicResource LocDnsHostAdapters}"
                                               IsChecked="{Binding ApplyHostAdapterDns}"
                                               ctrl:RichHint.Badge="DNS"
                                               ctrl:RichHint.Title="Redirect Windows Network Adapters"
                                               ctrl:RichHint.Body="Changes Windows adapter DNS settings to loopback (127.0.0.1 / ::1) so standard Windows DNS resolution goes through AppRoute's local DoH resolver. Original adapter settings are saved and restored automatically on disable." />
-                                    <TextBlock Text="Automatically points Windows network adapters to AppRoute's local resolver so all apps use encrypted DoH. Your original adapter DNS settings are backed up and restored when you turn this off."
+                                    <TextBlock Text="{DynamicResource LocDnsHostAdaptersDesc}"
                                                Foreground="{DynamicResource TextDimBrush}"
                                                FontSize="11.5"
                                                LineHeight="16.5"
                                                TextWrapping="Wrap"
                                                Margin="26,2,0,10" />
 
-                                    <CheckBox Content="Enforce WFP Port 53/853 Leak Guard"
+                                    <CheckBox Content="{DynamicResource LocDnsWfpGuard}"
                                               IsChecked="{Binding EnforceWfpPortGuard}"
                                               ctrl:RichHint.Badge="SECURITY"
                                               ctrl:RichHint.Title="Block Direct External DNS (Ports 53 &amp; 853)"
                                               ctrl:RichHint.Body="Adds Windows Filtering Platform (WFP) firewall rules that block apps from sending unencrypted DNS (UDP/TCP 53) or DoT (TCP 853) directly to external servers, stopping DNS leaks from apps that ignore Windows DNS settings." />
-                                    <TextBlock Text="Blocks programs from bypassing the local resolver via direct external port 53 (plain DNS) or port 853 (DoT). Recommended if you want strict DNS leak protection."
+                                    <TextBlock Text="{DynamicResource LocDnsWfpGuardDesc}"
                                                Foreground="{DynamicResource TextDimBrush}"
                                                FontSize="11.5"
                                                LineHeight="16.5"
@@ -1893,11 +2410,11 @@
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="Apply DNS Mode" Command="{Binding ApplyDnsCommand}" Style="{StaticResource PrimaryButton}" Width="154" Margin="0,0,10,0"
+                                    <Button Content="{DynamicResource LocDnsApply}" Command="{Binding ApplyDnsCommand}" Style="{StaticResource PrimaryButton}" MinWidth="154" Margin="0,0,10,0"
                                             ctrl:RichHint.Badge="DNS"
                                             ctrl:RichHint.Title="Apply DNS Settings"
                                             ctrl:RichHint.Body="Activates or deactivates Encrypted DNS mode according to the controls above." />
-                                    <Button Content="Restore System DNS" Command="{Binding RestoreDnsCommand}" Width="166"
+                                    <Button Content="{DynamicResource LocDnsRestore}" Command="{Binding RestoreDnsCommand}" MinWidth="166"
                                             ctrl:RichHint.Badge="RECOVERY"
                                             ctrl:RichHint.Title="Restore Original Windows DNS"
                                             ctrl:RichHint.Body="Switches back to standard System DNS, restores original adapter DNS addresses from backup, and removes WFP port 53/853 guard filters." />
@@ -1908,8 +2425,8 @@
                         <!-- Split DNS Suffix Rules Card -->
                         <Border Style="{StaticResource HackerCard}" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="// SPLIT DNS SUFFIX RULES (LOCAL / CORPORATE EXCEPTIONS)" Style="{StaticResource SectionHeader}" Margin="0,0,0,5" />
-                                <TextBlock Text="Optional exceptions when Encrypted DNS is active: queries ending with a listed domain suffix (such as corp.local or lan) are sent directly to your local or corporate DNS server instead of DoH."
+                                <TextBlock Text="{DynamicResource LocDnsSplitSection}" Style="{StaticResource SectionHeader}" Margin="0,0,0,5" />
+                                <TextBlock Text="{DynamicResource LocDnsSplitIntro}"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            FontSize="11.5"
                                            LineHeight="16.5"
@@ -1926,20 +2443,32 @@
                                         <ColumnDefinition Width="10" />
                                         <ColumnDefinition Width="126" />
                                         <ColumnDefinition Width="8" />
-                                        <ColumnDefinition Width="136" />
+                                        <ColumnDefinition Width="148" />
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" Text="{Binding NewSplitSuffix, UpdateSourceTrigger=PropertyChanged}" ToolTip="Domain suffix, e.g. corp.local" />
                                     <TextBox Grid.Column="2" Text="{Binding NewSplitResolverIp, UpdateSourceTrigger=PropertyChanged}" ToolTip="Resolver IP, e.g. 10.0.0.53" />
                                     <TextBox Grid.Column="4" Text="{Binding NewSplitResolverPortText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Resolver UDP/TCP port" />
-                                    <Button Grid.Column="6" Content="Add Split Rule" Command="{Binding AddSplitDnsCommand}" Style="{StaticResource CyanButton}" />
-                                    <Button Grid.Column="8" Content="Remove Selected" Command="{Binding RemoveSplitDnsCommand}" Style="{StaticResource DangerButton}" />
+                                    <Button Grid.Column="6" Content="{DynamicResource LocDnsAddSplit}" Command="{Binding AddSplitDnsCommand}" Style="{StaticResource CyanButton}" />
+                                    <Button Grid.Column="8" Content="{DynamicResource LocDnsRemoveSelected}" Command="{Binding RemoveSplitDnsCommand}" Style="{StaticResource DangerButton}" />
                                 </Grid>
 
                                 <DataGrid ItemsSource="{Binding SplitDnsRules}" SelectedItem="{Binding SelectedSplitDnsRule}" AutoGenerateColumns="False" CanUserAddRows="False" RowHeight="36" MinHeight="110" MaxHeight="200">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="DOMAIN SUFFIX" Binding="{Binding Suffix}" Width="*" />
-                                        <DataGridTextColumn Header="RESOLVER IP" Binding="{Binding ResolverIp}" Width="200" />
-                                        <DataGridTextColumn Header="PORT" Binding="{Binding ResolverPort}" Width="90" />
+                                        <DataGridTextColumn Binding="{Binding Suffix}" Width="*">
+                                            <DataGridTextColumn.Header>
+                                                <TextBlock Text="{DynamicResource LocColDomainSuffix}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                            </DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Binding="{Binding ResolverIp}" Width="200">
+                                            <DataGridTextColumn.Header>
+                                                <TextBlock Text="{DynamicResource LocColResolverIp}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                            </DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Binding="{Binding ResolverPort}" Width="90">
+                                            <DataGridTextColumn.Header>
+                                                <TextBlock Text="{DynamicResource LocColPort}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                            </DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -1948,7 +2477,7 @@
                         <!-- DNS Telemetry Card -->
                         <Border Style="{StaticResource HackerCard}">
                             <StackPanel>
-                                <TextBlock Text="// DNS TELEMETRY" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
+                                <TextBlock Text="{DynamicResource LocDnsTelemetrySection}" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
                                 <TextBlock Text="{Binding DnsStatsDetailText}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding DnsRestoreSummary}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                             </StackPanel>
@@ -1958,9 +2487,10 @@
             </TabItem>
 
             <!-- 5. ACTIVITY -->
-            <TabItem x:Name="ActivityTabItem" Header="ACTIVITY">
+            <TabItem x:Name="ActivityTabItem" Header="{DynamicResource LocTabActivity}">
                 <Border Style="{StaticResource HackerCard}">
                     <DockPanel>
+                        <!-- Unified Activity Header with View Switcher (By App [default] | Live Flows) -->
                         <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -1968,35 +2498,314 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
+                            <!-- Left: Dynamic Section Header + Summary Pill -->
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="// PROXIED FLOW ACTIVITY (TCP &amp; UDP)" Style="{StaticResource SectionHeader}" Margin="0,0,12,0" />
+                                <TextBlock Text="{DynamicResource LocActivityByAppSection}"
+                                           Style="{StaticResource SectionHeader}"
+                                           Margin="0,0,12,0"
+                                           Visibility="{Binding IsActivityByAppView, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text="{DynamicResource LocActivitySection}"
+                                           Style="{StaticResource SectionHeader}"
+                                           Margin="0,0,12,0"
+                                           Visibility="{Binding IsActivityFlowsView, Converter={StaticResource BoolToVis}}" />
+
                                 <Border Background="{DynamicResource PillBgBrush}" CornerRadius="3" Padding="9,3" VerticalAlignment="Center"
+                                        Visibility="{Binding IsActivityByAppView, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding ActivityGroupedSummaryText}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" />
+                                </Border>
+
+                                <Border Background="{DynamicResource PillBgBrush}" CornerRadius="3" Padding="9,3" VerticalAlignment="Center"
+                                        Visibility="{Binding IsActivityFlowsView, Converter={StaticResource BoolToVis}}"
                                         ctrl:RichHint.Badge="PERFORMANCE"
                                         ctrl:RichHint.Title="Bounded Ring-Buffer Activity Log"
-                                        ctrl:RichHint.Body="Service keeps up to 1,000 recent closed flows plus live active flows (UI cap: 1,500 rows) and automatically discards oldest entries to prevent memory growth. Polling only runs while the Activity tab is open.">
+                                        ctrl:RichHint.Body="Service keeps up to 1,000 recent closed flows plus live active flows (UI cap: 1,500 rows) and automatically discards oldest entries to prevent memory growth.">
                                     <TextBlock Text="{Binding ActivityCountSummary}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" />
                                 </Border>
                             </StackPanel>
 
-                            <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                <Button Content="Disconnect Selected" Command="{Binding DisconnectConnectionCommand}" Style="{StaticResource DangerButton}" Width="162" Margin="0,0,8,0"
-                                        ctrl:RichHint.Badge="ACTIVITY"
-                                        ctrl:RichHint.Title="Terminate Active Connection"
-                                        ctrl:RichHint.Body="Immediately aborts the selected active proxied TCP or UDP flow." />
-                                <Button Content="Clear History" Command="{Binding ClearActivityCommand}" Width="118"
-                                        ctrl:RichHint.Badge="ACTIVITY"
-                                        ctrl:RichHint.Title="Clear Closed Flow History"
-                                        ctrl:RichHint.Body="Hides completed/closed rows from the view while keeping currently active connections visible." />
+                            <!-- Right: Segmented View Switcher + Contextual Controls -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Search Box (By App mode) -->
+                                <Grid Width="178" Margin="0,0,8,0" Visibility="{Binding IsActivityByAppView, Converter={StaticResource BoolToVis}}">
+                                    <TextBox Text="{Binding ActivitySearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="32"
+                                             Padding="8,5"
+                                             VerticalContentAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource LocActivitySearchPlaceholder}"
+                                               Foreground="{DynamicResource TextDimBrush}"
+                                               FontSize="12"
+                                               Margin="10,0,8,0"
+                                               VerticalAlignment="Center"
+                                               IsHitTestVisible="False">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ActivitySearchText}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+
+                                <!-- Segmented View Switcher Pill: By App | Live Flows -->
+                                <Border Background="{DynamicResource BgInputBrush}"
+                                        BorderBrush="{DynamicResource BorderCardBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="2"
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="{DynamicResource LocActivityViewByApp}" Command="{Binding SetActivityByAppCommand}" MinHeight="26" Height="26" Padding="11,0" FontSize="12" BorderThickness="0" Margin="0,0,2,0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActivityByAppView}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="{DynamicResource LocActivityViewFlows}" Command="{Binding SetActivityFlowsCommand}" MinHeight="26" Height="26" Padding="11,0" FontSize="12" BorderThickness="0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActivityFlowsView}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- By App Actions -->
+                                <Button Content="{DynamicResource LocDashResetStats}"
+                                        Command="{Binding ResetTrafficStatsCommand}"
+                                        Style="{StaticResource DangerButton}"
+                                        MinHeight="32"
+                                        Height="32"
+                                        Padding="12,0"
+                                        Visibility="{Binding IsActivityByAppView, Converter={StaticResource BoolToVis}}" />
+
+                                <!-- Live Flows Actions -->
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding IsActivityFlowsView, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="{DynamicResource LocActivityDisconnect}" Command="{Binding DisconnectConnectionCommand}" Style="{StaticResource DangerButton}" MinWidth="156" MinHeight="32" Height="32" Margin="0,0,8,0"
+                                            ctrl:RichHint.Badge="ACTIVITY"
+                                            ctrl:RichHint.Title="Terminate Active Connection"
+                                            ctrl:RichHint.Body="Immediately aborts the selected active proxied TCP or UDP flow." />
+                                    <Button Content="{DynamicResource LocActivityClear}" Command="{Binding ClearActivityCommand}" MinWidth="112" MinHeight="32" Height="32"
+                                            ctrl:RichHint.Badge="ACTIVITY"
+                                            ctrl:RichHint.Title="Clear Closed Flow History"
+                                            ctrl:RichHint.Body="Hides completed/closed rows from the view while keeping currently active connections visible." />
+                                </StackPanel>
                             </StackPanel>
                         </Grid>
 
+                        <!-- Footer Notes -->
                         <TextBlock DockPanel.Dock="Bottom"
-                                   Text="Shows active and recently completed proxied TCP/UDP flows (updates every 2s while this tab is open; capped at 1,000 recent closed entries so older rows disappear automatically)."
+                                   Text="{DynamicResource LocActivityByAppFooter}"
                                    FontFamily="Consolas"
-                                   FontSize="11.5"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextDimBrush}"
-                                   Margin="0,10,0,0" />
+                                   Margin="0,10,0,0"
+                                   Visibility="{Binding IsActivityByAppView, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock DockPanel.Dock="Bottom"
+                                   Text="{DynamicResource LocActivityFooter}"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextDimBrush}"
+                                   Margin="0,10,0,0"
+                                   Visibility="{Binding IsActivityFlowsView, Converter={StaticResource BoolToVis}}" />
 
+                        <!-- BODY HOST (Single LastChildFill container so BOTH By-App and Live-Flows grids fill 100% width!) -->
+                        <Grid>
+                        <!-- VIEW A: GROUPED BY APPLICATION (DEFAULT) -->
+                        <Grid Visibility="{Binding IsActivityByAppView, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{DynamicResource LocActivityByAppEmpty}"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource TextDimBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasGroupedActivityApps}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <DataGrid ItemsSource="{Binding FilteredActivityApps}"
+                                      AutoGenerateColumns="False"
+                                      CanUserAddRows="False"
+                                      IsReadOnly="True"
+                                      RowHeight="46"
+                                      EnableRowVirtualization="True"
+                                      VirtualizingPanel.IsVirtualizing="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      Visibility="{Binding HasGroupedActivityApps, Converter={StaticResource BoolToVis}}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="*" MinWidth="220">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="{DynamicResource LocColApplication}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding ExecutablePath}">
+                                                    <Image Source="{Binding Icon}" Width="20" Height="20" Margin="2,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding ProcessName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding ExecutablePath}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextDimBrush}" TextTrimming="CharacterEllipsis" MaxWidth="340" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Width="78">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="{DynamicResource LocColFlows}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="3" Padding="8,2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="Transparent" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasActiveFlows}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource PillOkBgBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding ActiveFlowsBadge}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasActiveFlows}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Width="154">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="{DynamicResource LocColRoute}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="3" Padding="7,2" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1">
+                                                    <TextBlock Text="{Binding RouteLabel}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding RouteAccentBrush}" MaxWidth="136" TextTrimming="CharacterEllipsis" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Width="130">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="{DynamicResource LocColSplit}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Height="8" CornerRadius="4" Background="{DynamicResource BgInputBrush}" VerticalAlignment="Center" Margin="4,0" ToolTip="{Binding ProxyShareTooltip}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{Binding ProxyBarWidth}" />
+                                                            <ColumnDefinition Width="{Binding DirectBarWidth}" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" CornerRadius="4,0,0,4" Background="{DynamicResource AccentGreenBrush}" />
+                                                        <Border Grid.Column="1" CornerRadius="0,4,4,0" Background="{DynamicResource AccentCyanBrush}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Width="122">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="{DynamicResource LocColSpeed}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding LiveDownText}" FontFamily="Consolas" FontSize="12">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextDimBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasLiveSpeed}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
+                                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding LiveUpText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource AccentCyanBrush}" Visibility="{Binding HasLiveSpeed, Converter={StaticResource BoolToVis}}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Width="168">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="{DynamicResource LocColToday}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding TodayTotalText}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding TodaySplitText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource TextDimBrush}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Width="168">
+                                        <DataGridTemplateColumn.Header>
+                                            <TextBlock Text="{DynamicResource LocColAllTime}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding AllTimeTotalText}" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentCyanBrush}" />
+                                                    <TextBlock Text="{Binding AllTimeSplitText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource TextDimBrush}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+
+                        <!-- VIEW B: RAW LIVE FLOWS (PRESERVED 1 CLICK AWAY) -->
                         <DataGrid ItemsSource="{Binding ActiveConnections}"
                                   SelectedItem="{Binding SelectedConnection}"
                                   AutoGenerateColumns="False"
@@ -2007,9 +2816,13 @@
                                   EnableColumnVirtualization="True"
                                   VirtualizingPanel.IsVirtualizing="True"
                                   VirtualizingPanel.VirtualizationMode="Recycling"
-                                  ScrollViewer.IsDeferredScrollingEnabled="True">
+                                  ScrollViewer.IsDeferredScrollingEnabled="True"
+                                  Visibility="{Binding IsActivityFlowsView, Converter={StaticResource BoolToVis}}">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="STATE" Width="82">
+                                <DataGridTemplateColumn Width="82">
+                                    <DataGridTemplateColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColState}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border CornerRadius="3" Padding="7,2" HorizontalAlignment="Left">
@@ -2040,7 +2853,10 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTemplateColumn Header="PROTO" Width="66">
+                                <DataGridTemplateColumn Width="66">
+                                    <DataGridTemplateColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColProto}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Protocol}" FontFamily="Consolas" FontSize="12" FontWeight="Bold">
@@ -2059,8 +2875,15 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTextColumn Header="APPLICATION" Binding="{Binding ProcessName}" Width="175" />
-                                <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="72">
+                                <DataGridTextColumn Binding="{Binding ProcessName}" Width="175">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColApplication}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Binding="{Binding ProcessId}" Width="72">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColPid}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTextColumn.Header>
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
@@ -2069,7 +2892,10 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
 
-                                <DataGridTextColumn Header="DESTINATION" Binding="{Binding Destination}" Width="*" MinWidth="200">
+                                <DataGridTextColumn Binding="{Binding Destination}" Width="*" MinWidth="200">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColDestination}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTextColumn.Header>
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
@@ -2078,8 +2904,15 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
 
-                                <DataGridTextColumn Header="PROXY" Binding="{Binding ProxyName}" Width="210" />
-                                <DataGridTextColumn Header="SENT" Binding="{Binding SentFormatted}" Width="88">
+                                <DataGridTextColumn Binding="{Binding ProxyName}" Width="210">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColProxy}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTextColumn.Header>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Binding="{Binding SentFormatted}" Width="88">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColSent}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTextColumn.Header>
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
@@ -2087,7 +2920,10 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="RECV" Binding="{Binding RecvFormatted}" Width="88">
+                                <DataGridTextColumn Binding="{Binding RecvFormatted}" Width="88">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColRecv}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTextColumn.Header>
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
@@ -2095,7 +2931,10 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="STARTED" Binding="{Binding StartedLocal}" Width="84">
+                                <DataGridTextColumn Binding="{Binding StartedLocal}" Width="84">
+                                    <DataGridTextColumn.Header>
+                                        <TextBlock Text="{DynamicResource LocColStarted}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" />
+                                    </DataGridTextColumn.Header>
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
@@ -2105,60 +2944,94 @@
                                 </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
+                        </Grid>
                     </DockPanel>
                 </Border>
             </TabItem>
 
             <!-- 6. SETTINGS & BOOT -->
-            <TabItem Header="SETTINGS">
+            <TabItem Header="{DynamicResource LocTabSettings}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <!-- Appearance & Theme Card -->
+                        <!-- Appearance & Language Card -->
                         <Border Style="{StaticResource HackerCard}" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock Text="// APPEARANCE &amp; THEME" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
+                                <TextBlock Text="{DynamicResource LocSettingsAppearance}" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
                                 <TextBlock Text="{Binding ThemeStatusSummary}"
                                            FontFamily="Consolas"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            Margin="0,0,0,12" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="Auto (System)" Command="{Binding SetThemeAutoCommand}" Width="146" Height="36" Margin="0,0,8,0">
+                                    <Button Content="{DynamicResource LocThemeAutoFull}" Command="{Binding SetThemeAutoCommand}" MinWidth="156" Height="36" Margin="0,0,8,0">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsThemeAuto}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
-                                                        <Setter Property="Foreground" Value="White" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
                                                         <Setter Property="FontWeight" Value="Bold" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <Button Content="Dark (Obsidian)" Command="{Binding SetThemeDarkCommand}" Width="146" Height="36" Margin="0,0,8,0">
+                                    <Button Content="{DynamicResource LocThemeDarkFull}" Command="{Binding SetThemeDarkCommand}" MinWidth="156" Height="36" Margin="0,0,8,0">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsThemeDark}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
-                                                        <Setter Property="Foreground" Value="White" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
                                                         <Setter Property="FontWeight" Value="Bold" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <Button Content="Light (Crystal)" Command="{Binding SetThemeLightCommand}" Width="146" Height="36">
+                                    <Button Content="{DynamicResource LocThemeLightFull}" Command="{Binding SetThemeLightCommand}" MinWidth="156" Height="36">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsThemeLight}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBrush}" />
-                                                        <Setter Property="Foreground" Value="White" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+
+                                <Separator Margin="0,14,0,12" />
+                                <TextBlock Text="{DynamicResource LocLanguageLabel}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="English" Command="{Binding SetLangEnCommand}" MinWidth="136" Height="34" Margin="0,0,8,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLangEn}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="Русский" Command="{Binding SetLangRuCommand}" MinWidth="136" Height="34">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLangRu}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentCyanBtnBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentCyanBorderBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CyanBtnFgBrush}" />
                                                         <Setter Property="FontWeight" Value="Bold" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -2171,31 +3044,31 @@
 
                         <Border Style="{StaticResource HackerCard}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="// BOOT-TIME PROTECTION (GLOBAL BOOT GUARD)" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <CheckBox Content="Enable GlobalBootGuard (blocks outbound IPv4/IPv6 before BFE startup, permitting loopback, DHCP, and NDP)"
+                            <TextBlock Text="{DynamicResource LocSettingsBoot}" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
+                            <CheckBox Content="{DynamicResource LocSettingsBootCheck}"
                                       IsChecked="{Binding GlobalBootGuard}" Margin="0,0,0,6"
                                       ctrl:RichHint.Badge="SECURITY"
                                       ctrl:RichHint.Title="Early Boot-Time Leak Protection"
                                       ctrl:RichHint.Body="Installs a boot-time WFP filter that blocks internet traffic during early Windows startup until AppRoute.Service is ready, preventing apps from leaking before routing initializes."
                                       ctrl:RichHint.Tip="Leave off unless you specifically require strict pre-boot leak blocking." />
-                            <TextBlock Text="Prevents background applications from connecting directly to the internet during early Windows startup before AppRoute.Service starts."
+                            <TextBlock Text="{DynamicResource LocSettingsBootDesc}"
                                        Foreground="{DynamicResource TextDimBrush}"
                                        FontSize="11.5"
                                        Margin="26,0,0,14" />
-                            <Button Content="Apply Boot Guard Setting" Command="{Binding ApplyBootGuardCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Width="210" />
+                            <Button Content="{DynamicResource LocSettingsBootApply}" Command="{Binding ApplyBootGuardCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" MinWidth="210" />
                         </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource HackerCard}">
                         <StackPanel>
-                            <TextBlock Text="// DIAGNOSTICS &amp; SERVICE LIFECYCLE" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                            <TextBlock Text="Diagnostics archive excludes DPAPI secrets and scrubs password fields." Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,14" />
+                            <TextBlock Text="{DynamicResource LocSettingsDiag}" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
+                            <TextBlock Text="{DynamicResource LocSettingsDiagDesc}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,14" />
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="Export Diagnostics ZIP..." Click="ExportDiagnosticsButton_Click" Style="{StaticResource CyanButton}" Width="196" Margin="0,0,10,0"
+                                <Button Content="{DynamicResource LocSettingsExportDiag}" Click="ExportDiagnosticsButton_Click" Style="{StaticResource CyanButton}" MinWidth="196" Margin="0,0,10,0"
                                         ctrl:RichHint.Badge="DIAGNOSTICS"
                                         ctrl:RichHint.Title="Export Redacted Diagnostics Bundle"
                                         ctrl:RichHint.Body="Creates a ZIP archive containing service status, sanitized policy, DNS telemetry, active flows, and recent AppRoute event logs with all passwords redacted." />
-                                <Button Content="Exit UI (Keep Service Running)" Click="ExitUiButton_Click" Width="220" />
+                                <Button Content="{DynamicResource LocSettingsExitUi}" Click="ExitUiButton_Click" MinWidth="220" />
                             </StackPanel>
                             </StackPanel>
                         </Border>
