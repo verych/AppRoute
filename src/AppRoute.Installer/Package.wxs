@@ -1,0 +1,348 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Package Name="AppRoute"
+           Manufacturer="AppRoute"
+           Version="$(var.AppVersion).0"
+           UpgradeCode="7B8A3F21-9E4C-4A6D-B1E2-5C8F7D9A4E01"
+           Scope="perMachine"
+           InstallerVersion="500"
+           Compressed="yes">
+
+    <SummaryInformation Description="AppRoute Per-App Proxy Manager (Wintun x64)"
+                        Comments="Per-application proxy routing and fail-closed protection for Windows 11 x64" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  AllowSameVersionUpgrades="yes"
+                  Schedule="afterInstallInitialize" />
+
+    <!-- Fast installation: skip slow System Restore Point creation & RestartManager service-timeout stalls -->
+    <Property Id="MSIFASTINSTALL" Value="7" />
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="mszip" />
+
+    <!-- Remember previous install folder across upgrades and reinstalls -->
+    <Property Id="INSTALLFOLDER">
+      <RegistrySearch Id="FindPreviousInstallFolder"
+                      Root="HKLM"
+                      Key="Software\AppRoute"
+                      Name="InstallFolder"
+                      Type="raw" />
+    </Property>
+
+    <!-- Launch conditions: 64-bit Windows 10/11 and .NET 10 runtime check -->
+    <Launch Condition="VersionNT64 &gt;= 603"
+            Message="[ProductName] requires 64-bit Windows 10 or Windows 11." />
+
+    <!-- Close AppRoute UI and TestBench gracefully before upgrade/uninstall -->
+    <util:CloseApplication Id="CloseAppRouteUi"
+                           Target="AppRoute.UI.exe"
+                           CloseMessage="yes"
+                           TerminateProcess="1"
+                           RebootPrompt="no" />
+    <util:CloseApplication Id="CloseAppRouteTestBench"
+                           Target="AppRouteTestApp.exe"
+                           CloseMessage="yes"
+                           TerminateProcess="1"
+                           RebootPrompt="no" />
+
+    <!-- Product icon and Add/Remove Programs metadata -->
+    <Icon Id="AppRouteIcon" SourceFile="Assets\AppRoute.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppRouteIcon" />
+    <Property Id="ARPCOMMENTS" Value="Per-application proxy routing manager for Windows (Wintun)" />
+
+    <!-- Custom branded wizard graphics -->
+    <WixVariable Id="WixUIBannerBmp" Value="Assets\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="Assets\dialog.bmp" />
+
+    <!-- Launch AppRoute checkbox on Finish dialog -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch AppRoute" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#AppRouteUiExe]" />
+    <CustomAction Id="LaunchAppRouteUi"
+                  BinaryRef="Wix4UtilCA_X86"
+                  DllEntry="WixShellExec"
+                  Impersonate="yes" />
+
+    <!-- Clean uninstall actions: restore DNS before stopping service, then clear WFP filters and firewall rule -->
+    <SetProperty Id="RestoreDnsOnUninstall"
+                 Value="&quot;[#AppRouteCliExe]&quot; service-dns-restore"
+                 Before="RestoreDnsOnUninstall"
+                 Sequence="execute" />
+    <CustomAction Id="RestoreDnsOnUninstall"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <SetProperty Id="RecoverWfpOnUninstall"
+                 Value="&quot;[#AppRouteCliExe]&quot; recover-wfp"
+                 Before="RecoverWfpOnUninstall"
+                 Sequence="execute" />
+    <CustomAction Id="RecoverWfpOnUninstall"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <SetProperty Id="RemoveFirewallRuleOnUninstall"
+                 Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall delete rule name=&quot;AppRoute Wintun Relay Inbound&quot;"
+                 Before="RemoveFirewallRuleOnUninstall"
+                 Sequence="execute" />
+    <CustomAction Id="RemoveFirewallRuleOnUninstall"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <SetProperty Id="CreateAutostartTaskOnInstall"
+                 Value="&quot;[System64Folder]schtasks.exe&quot; /Create /F /TN &quot;AppRouteUI&quot; /SC ONLOGON /RL HIGHEST /TR &quot;\&quot;[#AppRouteUiExe]\&quot; --minimized&quot;"
+                 Before="CreateAutostartTaskOnInstall"
+                 Sequence="execute" />
+    <CustomAction Id="CreateAutostartTaskOnInstall"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <SetProperty Id="DeleteAutostartTaskOnUninstall"
+                 Value="&quot;[System64Folder]schtasks.exe&quot; /Delete /F /TN &quot;AppRouteUI&quot;"
+                 Before="DeleteAutostartTaskOnUninstall"
+                 Sequence="execute" />
+    <CustomAction Id="DeleteAutostartTaskOnUninstall"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="CreateAutostartTaskOnInstall"
+              After="InstallFiles"
+              Condition="&amp;TrayAutostartFeature=3" />
+      <Custom Action="DeleteAutostartTaskOnUninstall"
+              Before="RemoveFiles"
+              Condition="(REMOVE=&quot;ALL&quot; OR &amp;TrayAutostartFeature=2) AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RestoreDnsOnUninstall"
+              Before="StopServices"
+              Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RecoverWfpOnUninstall"
+              After="DeleteServices"
+              Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RemoveFirewallRuleOnUninstall"
+              After="RecoverWfpOnUninstall"
+              Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <!-- Directory layout -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="AppRoute">
+        <Directory Id="SERVICE_DIR" Name="Service">
+          <Directory Id="SERVICE_DATA_DIR" Name="data" />
+        </Directory>
+        <Directory Id="UI_DIR" Name="UI" />
+        <Directory Id="CLI_DIR" Name="Cli" />
+        <Directory Id="TESTBENCH_DIR" Name="TestBench" />
+        <Directory Id="INSTALLER_DIR" Name="Installer" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Core components -->
+    <ComponentGroup Id="CoreComponents">
+      <!-- Root metadata files + persisted InstallFolder for future upgrades -->
+      <Component Id="RootMetadata" Directory="INSTALLFOLDER" Guid="2D1A9C44-7F3E-4B12-8C55-1A9E3B7D2F01">
+        <File Id="VersionJson" Source="$(var.BundleDir)\version.json" KeyPath="yes" />
+        <File Id="ManifestJson" Source="$(var.BundleDir)\manifest.sha256.json" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\AppRoute"
+                       Name="InstallFolder"
+                       Type="string"
+                       Value="[INSTALLFOLDER]" />
+      </Component>
+
+      <!-- Service executable + Windows Service registration -->
+      <Component Id="ServiceMainComponent" Directory="SERVICE_DIR" Guid="4F6B2E18-3A9D-4C71-9E24-8B5D1F3A6C02">
+        <File Id="AppRouteServiceExe" Source="$(var.BundleDir)\Service\AppRoute.Service.exe" KeyPath="yes" />
+        <ServiceInstall Id="InstallAppRouteService"
+                        Name="AppRouteLabService"
+                        DisplayName="AppRoute Routing Service"
+                        Description="Per-application proxy routing and fail-closed traffic protection service (Wintun)."
+                        Type="ownProcess"
+                        Start="auto"
+                        Account="LocalSystem"
+                        ErrorControl="normal"
+                        Arguments="--backend wintun">
+          <ServiceDependency Id="BFE" />
+          <util:ServiceConfig FirstFailureActionType="restart"
+                              SecondFailureActionType="restart"
+                              ThirdFailureActionType="restart"
+                              RestartServiceDelayInSeconds="5"
+                              ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl Id="ControlAppRouteService"
+                        Name="AppRouteLabService"
+                        Start="install"
+                        Stop="both"
+                        Remove="uninstall"
+                        Wait="yes" />
+      </Component>
+
+      <!-- Preserved Service\data directory (AppRoute.Service also enforces strict SYSTEM+Admins ACL on startup) -->
+      <Component Id="ServiceDataDirComponent" Directory="SERVICE_DATA_DIR" Guid="8E4A2F91-6C5B-4D7E-9A12-3F8B4C6D2E03" Permanent="yes">
+        <CreateFolder />
+      </Component>
+
+      <!-- Remaining Service files (wintun.dll, backend.txt, managed DLLs, runtimes) -->
+      <Files Directory="SERVICE_DIR" Include="$(var.BundleDir)\Service\**">
+        <Exclude Files="$(var.BundleDir)\Service\AppRoute.Service.exe" />
+      </Files>
+
+      <!-- UI executable -->
+      <Component Id="UiMainComponent" Directory="UI_DIR" Guid="5A3D7E92-1C4B-4F86-A219-7E6C4B2D8F04">
+        <File Id="AppRouteUiExe" Source="$(var.BundleDir)\UI\AppRoute.UI.exe" KeyPath="yes" />
+      </Component>
+
+      <!-- Start Menu shortcut -->
+      <Component Id="StartMenuShortcutComp" Directory="ProgramMenuFolder" Guid="1E7B4A23-5D8C-4F91-B326-9C4A7E2D5F06">
+        <Shortcut Id="AppRouteStartMenuShortcut"
+                  Name="AppRoute"
+                  Description="AppRoute Per-App Proxy Manager"
+                  Target="[UI_DIR]AppRoute.UI.exe"
+                  WorkingDirectory="UI_DIR"
+                  Icon="AppRouteIcon" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\AppRoute"
+                       Name="StartMenuShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+
+      <!-- Remaining UI files -->
+      <Files Directory="UI_DIR" Include="$(var.BundleDir)\UI\**">
+        <Exclude Files="$(var.BundleDir)\UI\AppRoute.UI.exe" />
+      </Files>
+
+      <!-- CLI executable -->
+      <Component Id="CliMainComponent" Directory="CLI_DIR" Guid="9C2E6F14-8B3A-4D59-9F07-2A4E8C1B6D05">
+        <File Id="AppRouteCliExe" Source="$(var.BundleDir)\Cli\AppRoute.Cli.exe" KeyPath="yes" />
+      </Component>
+
+      <!-- Remaining CLI files -->
+      <Files Directory="CLI_DIR" Include="$(var.BundleDir)\Cli\**">
+        <Exclude Files="$(var.BundleDir)\Cli\AppRoute.Cli.exe" />
+      </Files>
+
+      <!-- Standalone Test Bench tool -->
+      <Files Directory="TESTBENCH_DIR" Include="$(var.BundleDir)\TestBench\**" />
+
+      <!-- Recovery & maintenance scripts -->
+      <Files Directory="INSTALLER_DIR" Include="$(var.BundleDir)\Installer\**" />
+    </ComponentGroup>
+
+    <!-- Desktop shortcut -->
+    <ComponentGroup Id="DesktopShortcutComponents">
+      <Component Id="DesktopShortcutComp" Directory="DesktopFolder" Guid="3C8F5B12-9A4E-4D67-8F13-6B2E9C4A1D07">
+        <Shortcut Id="AppRouteDesktopShortcut"
+                  Name="AppRoute"
+                  Description="AppRoute Per-App Proxy Manager"
+                  Target="[UI_DIR]AppRoute.UI.exe"
+                  WorkingDirectory="UI_DIR"
+                  Icon="AppRouteIcon" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\AppRoute"
+                       Name="DesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Tray autostart marker (elevated Scheduled Task created by CreateAutostartTaskOnInstall) -->
+    <ComponentGroup Id="TrayAutostartComponents">
+      <Component Id="TrayAutostartComp" Directory="INSTALLFOLDER" Guid="6D9A1E45-2B7C-4F83-9E41-5A8D3C6B7E08">
+        <RegistryValue Root="HKLM"
+                       Key="Software\AppRoute"
+                       Name="TrayAutostartTask"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Add CLI directory to System PATH -->
+    <ComponentGroup Id="CliPathComponents">
+      <Component Id="CliPathComp" Directory="CLI_DIR" Guid="7E2C8B39-4F1A-4E56-A782-1D9F4B3C8A09">
+        <Environment Id="AppRouteCliSystemPath"
+                     Name="PATH"
+                     Value="[CLI_DIR]"
+                     Permanent="no"
+                     Part="last"
+                     Action="set"
+                     System="yes" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\AppRoute"
+                       Name="CliInPath"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Feature tree -->
+    <Feature Id="CoreFeature"
+             Title="AppRoute Core"
+             Description="Windows routing service (Wintun), desktop UI, CLI and offline recovery tools."
+             Level="1"
+             AllowAbsent="no"
+             ConfigurableDirectory="INSTALLFOLDER">
+      <ComponentGroupRef Id="CoreComponents" />
+
+      <Feature Id="DesktopShortcutFeature"
+               Title="Desktop Shortcut"
+               Description="Create an AppRoute shortcut on the Desktop."
+               Level="1">
+        <ComponentGroupRef Id="DesktopShortcutComponents" />
+      </Feature>
+
+      <Feature Id="CliPathFeature"
+               Title="Add CLI to System PATH"
+               Description="Allow running AppRoute.Cli.exe from any terminal."
+               Level="1">
+        <ComponentGroupRef Id="CliPathComponents" />
+      </Feature>
+
+      <Feature Id="TrayAutostartFeature"
+               Title="Start UI Minimized in Tray"
+               Description="Automatically start AppRoute UI minimized to the system tray on Windows sign-in."
+               Level="1">
+        <ComponentGroupRef Id="TrayAutostartComponents" />
+      </Feature>
+    </Feature>
+
+    <!-- Custom UI: clean feature tree flow without forced EULA screen -->
+    <UI Id="WixUI_AppRoute">
+      <ui:WixUI Id="WixUI_FeatureTree" />
+
+      <!-- Skip LicenseAgreementDlg: WelcomeDlg <-> CustomizeDlg directly -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="CustomizeDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="NOT Installed" />
+
+      <!-- Launch AppRoute UI when checkbox is checked on Finish -->
+      <Publish Dialog="ExitDialog"
+               Control="Finish"
+               Event="DoAction"
+               Value="LaunchAppRouteUi"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

@@ -1,0 +1,45 @@
+# .NET / Visual Studio / MSBuild artifacts
+**/bin/
+**/obj/
+**/x64/
+**/x86/
+**/ARM64/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.pdb
+*.log
+
+# Published release packages, internal agent rules, draft notes, and prebuilt local test runner output
+releases/
+test application/run/
+AGENTS.md
+sources/
+
+# Secrets, local lab credentials, certificates, and runtime databases
+docs/lab-credentials.txt
+*.pfx
+*.p12
+*.snk
+*.key
+*.pem
+*.cer
+*.crt
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.env
+lab-state.json
+
+# Packaging / temporary scratch files
+*.msi
+*.zip
+*.cab
+*.wixpdb
+*.tmp
+Thumbs.db
+Desktop.ini

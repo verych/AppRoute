@@ -1,0 +1,6 @@
+Source: https://www.wintun.net/builds/wintun-0.14.1.zip
+Version: 0.14.1
+Zip-SHA256: 07C256185D6EE3652E09FA55C0B673E2624B565E02C4B9091C79CA7D2F24EF51
+amd64/wintun.dll-SHA256: E5DA8447DC2C320EDC0FC52FA01885C103DE8C118481F683643CACC3220DAFCE
+amd64/wintun.dll-Bytes: 427552
+Authenticode-Signer: CN=WireGuard LLC (DigiCert EV Code Signing CA (SHA2)); embedded kernel driver WHQL-signed by Microsoft

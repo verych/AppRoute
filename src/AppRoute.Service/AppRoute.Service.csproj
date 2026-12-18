@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
+    <ProjectReference Include="..\AppRoute.Contracts\AppRoute.Contracts.csproj" />
+    <ProjectReference Include="..\AppRoute.Core\AppRoute.Core.csproj" />
+    <ProjectReference Include="..\AppRoute.Dns\AppRoute.Dns.csproj" />
+    <ProjectReference Include="..\AppRoute.DriverControl\AppRoute.DriverControl.csproj" />
+    <ProjectReference Include="..\AppRoute.Proxy\AppRoute.Proxy.csproj" />
+    <ProjectReference Include="..\AppRoute.Storage\AppRoute.Storage.csproj" />
+    <ProjectReference Include="..\AppRoute.Wintun\AppRoute.Wintun.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\third_party\wintun\amd64\wintun.dll" Condition="Exists('..\..\third_party\wintun\amd64\wintun.dll')">
+      <Link>wintun.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

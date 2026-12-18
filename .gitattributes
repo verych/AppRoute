@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+*.cs     text eol=crlf
+*.xaml   text eol=crlf
+*.csproj text eol=crlf
+*.wixproj text eol=crlf
+*.wxs    text eol=crlf
+*.vcxproj text eol=crlf
+*.slnx   text eol=crlf
+*.ps1    text eol=crlf
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+
+*.dll    binary
+*.exe    binary
+*.sys    binary
+*.ico    binary
+*.bmp    binary
+*.png    binary
+*.jpg    binary
+*.zip    binary
+*.msi    binary

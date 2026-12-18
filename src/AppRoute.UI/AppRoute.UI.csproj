@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\AppRoute.Installer\Assets\AppRoute.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AppRoute.Contracts\AppRoute.Contracts.csproj" />
+    <ProjectReference Include="..\AppRoute.Core\AppRoute.Core.csproj" />
+    <ProjectReference Include="..\AppRoute.Proxy\AppRoute.Proxy.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AppRoute.Core\AppRoute.Core.csproj" />
+    <ProjectReference Include="..\..\src\AppRoute.Dns\AppRoute.Dns.csproj" />
+    <ProjectReference Include="..\..\src\AppRoute.Proxy\AppRoute.Proxy.csproj" />
+    <ProjectReference Include="..\..\src\AppRoute.Storage\AppRoute.Storage.csproj" />
+    <ProjectReference Include="..\..\src\AppRoute.DriverControl\AppRoute.DriverControl.csproj" />
+    <ProjectReference Include="..\..\src\AppRoute.Wintun\AppRoute.Wintun.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

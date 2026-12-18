@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="src/AppRoute.Contracts/AppRoute.Contracts.csproj" />
+  <Project Path="src/AppRoute.Core/AppRoute.Core.csproj" />
+  <Project Path="src/AppRoute.Dns/AppRoute.Dns.csproj" />
+  <Project Path="src/AppRoute.Proxy/AppRoute.Proxy.csproj" />
+  <Project Path="src/AppRoute.DriverControl/AppRoute.DriverControl.csproj" />
+  <Project Path="src/AppRoute.Wintun/AppRoute.Wintun.csproj" />
+  <Project Path="src/AppRoute.Storage/AppRoute.Storage.csproj" />
+  <Project Path="src/AppRoute.Cli/AppRoute.Cli.csproj" />
+  <Project Path="src/AppRoute.Service/AppRoute.Service.csproj" />
+  <Project Path="src/AppRoute.UI/AppRoute.UI.csproj" />
+  <Project Path="tests/AppRoute.Tests/AppRoute.Tests.csproj" />
+  <Project Path="tests/AppRoute.LabProbe/AppRoute.LabProbe.csproj" />
+</Solution>
