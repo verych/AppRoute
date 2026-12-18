@@ -17,6 +17,7 @@ public static class PolicyCompiler
     public const int MaxRules = 4096;
     public const int MaxProxies = 256;
     public const int MaxConditionsPerRule = 64;
+    public const int MaxDomainsPerRule = 2048;
 
     public static CompiledPolicy Compile(PolicyDefinition definition)
     {
@@ -81,7 +82,7 @@ public static class PolicyCompiler
             }
 
             var domainTexts = rule.DestinationDomains ?? [];
-            if (domainTexts.Count > MaxConditionsPerRule)
+            if (domainTexts.Count > MaxDomainsPerRule)
                 Fail("ResourceLimit", "Rule exceeds its domain condition limit.");
             var domains = new DomainPattern[domainTexts.Count];
             for (var i = 0; i < domains.Length; i++)

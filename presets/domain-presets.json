@@ -1,0 +1,736 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.12.18",
+  "updatedUtc": "2026-12-18T11:45:00Z",
+  "categories": [
+    {
+      "id": "calls-messengers",
+      "name": "Calls & Messengers",
+      "description": "Video calls, voice chats, and messaging apps (select individually)",
+      "services": [
+        {
+          "id": "google-meet",
+          "name": "Google Meet",
+          "description": "Google Meet video conferencing",
+          "tags": ["google", "meet", "calls", "video", "гугл", "мит", "звонки", "звонилки", "встречи"],
+          "domains": [
+            "meet.google.com",
+            "*.meet.google.com",
+            "meetings.googleapis.com"
+          ]
+        },
+        {
+          "id": "telegram",
+          "name": "Telegram",
+          "description": "Telegram Web, desktop & media CDN",
+          "tags": ["telegram", "tg", "телега", "телеграм", "мессенджер", "звонки"],
+          "domains": [
+            "telegram.org",
+            "*.telegram.org",
+            "t.me",
+            "*.t.me",
+            "telegra.ph",
+            "*.telegra.ph",
+            "tdesktop.com",
+            "*.tdesktop.com",
+            "telesco.pe",
+            "*.telesco.pe",
+            "cdn-telegram.org",
+            "*.cdn-telegram.org"
+          ]
+        },
+        {
+          "id": "whatsapp",
+          "name": "WhatsApp",
+          "description": "WhatsApp Web, calls & messaging",
+          "tags": ["whatsapp", "wa", "вацап", "ватсап", "мессенджер", "звонки"],
+          "domains": [
+            "whatsapp.com",
+            "*.whatsapp.com",
+            "whatsapp.net",
+            "*.whatsapp.net",
+            "wa.me",
+            "*.wa.me"
+          ]
+        },
+        {
+          "id": "discord",
+          "name": "Discord",
+          "description": "Discord voice, video & chat",
+          "tags": ["discord", "дискорд", "звонки", "звонилки", "голос", "чат"],
+          "domains": [
+            "discord.com",
+            "*.discord.com",
+            "discord.gg",
+            "*.discord.gg",
+            "discordapp.com",
+            "*.discordapp.com",
+            "discordapp.net",
+            "*.discordapp.net",
+            "discord.media",
+            "*.discord.media",
+            "discord.co",
+            "*.discord.co"
+          ]
+        },
+        {
+          "id": "signal",
+          "name": "Signal",
+          "description": "Signal private messenger & calls",
+          "tags": ["signal", "сигнал", "мессенджер", "звонки"],
+          "domains": [
+            "signal.org",
+            "*.signal.org",
+            "whispersystems.org",
+            "*.whispersystems.org"
+          ]
+        },
+        {
+          "id": "viber",
+          "name": "Viber",
+          "description": "Viber messenger & voice calls",
+          "tags": ["viber", "вайбер", "вибер", "мессенджер", "звонки"],
+          "domains": [
+            "viber.com",
+            "*.viber.com",
+            "viber.me",
+            "*.viber.me"
+          ]
+        },
+        {
+          "id": "zoom",
+          "name": "Zoom",
+          "description": "Zoom video meetings & webinars",
+          "tags": ["zoom", "зум", "звонки", "звонилки", "встречи"],
+          "domains": [
+            "zoom.us",
+            "*.zoom.us",
+            "zoom.com",
+            "*.zoom.com",
+            "zoomgov.com",
+            "*.zoomgov.com"
+          ]
+        },
+        {
+          "id": "ms-teams",
+          "name": "Microsoft Teams / Skype",
+          "description": "Teams meetings and Skype",
+          "tags": ["teams", "skype", "microsoft", "тимс", "скайп", "звонки", "встречи"],
+          "domains": [
+            "teams.microsoft.com",
+            "*.teams.microsoft.com",
+            "teams.live.com",
+            "*.teams.live.com",
+            "skype.com",
+            "*.skype.com"
+          ]
+        },
+        {
+          "id": "slack",
+          "name": "Slack",
+          "description": "Slack workspace chat & huddles",
+          "tags": ["slack", "слак", "чат", "звонки"],
+          "domains": [
+            "slack.com",
+            "*.slack.com",
+            "slack-edge.com",
+            "*.slack-edge.com",
+            "slack-msgs.com",
+            "*.slack-msgs.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-neural",
+      "name": "AI & Neural Networks",
+      "description": "LLM chats, coding assistants, image/audio/video AI platforms",
+      "services": [
+        {
+          "id": "openai-chatgpt",
+          "name": "ChatGPT / OpenAI / Codex",
+          "description": "ChatGPT, OpenAI API, Sora & Codex",
+          "tags": ["chatgpt", "openai", "codex", "gpt", "sora", "чатгпт", "чатик", "кодекс", "опенаи", "нейросети", "ии"],
+          "domains": [
+            "openai.com",
+            "*.openai.com",
+            "chatgpt.com",
+            "*.chatgpt.com",
+            "oaistatic.com",
+            "*.oaistatic.com",
+            "oaiusercontent.com",
+            "*.oaiusercontent.com",
+            "sora.com",
+            "*.sora.com"
+          ]
+        },
+        {
+          "id": "anthropic-claude",
+          "name": "Claude (Anthropic)",
+          "description": "Claude web, Claude Code & Anthropic API",
+          "tags": ["claude", "anthropic", "клод", "антропик", "нейросети", "ии"],
+          "domains": [
+            "claude.ai",
+            "*.claude.ai",
+            "anthropic.com",
+            "*.anthropic.com",
+            "claude.com",
+            "*.claude.com",
+            "claudeusercontent.com",
+            "*.claudeusercontent.com"
+          ]
+        },
+        {
+          "id": "google-gemini",
+          "name": "Gemini & Google AI Studio",
+          "description": "Gemini, AI Studio, NotebookLM & DeepMind",
+          "tags": ["gemini", "google", "aistudio", "notebooklm", "deepmind", "джемини", "гугл", "нейросети", "ии"],
+          "domains": [
+            "gemini.google.com",
+            "aistudio.google.com",
+            "generativelanguage.googleapis.com",
+            "ai.google.dev",
+            "*.ai.google.dev",
+            "deepmind.google",
+            "*.deepmind.google",
+            "notebooklm.google.com",
+            "labs.google"
+          ]
+        },
+        {
+          "id": "github-copilot",
+          "name": "GitHub Copilot",
+          "description": "GitHub Copilot completions & chat",
+          "tags": ["copilot", "github", "копайлот", "гитхаб", "код", "нейросети"],
+          "domains": [
+            "githubcopilot.com",
+            "*.githubcopilot.com",
+            "copilot-proxy.githubusercontent.com"
+          ]
+        },
+        {
+          "id": "cursor",
+          "name": "Cursor AI",
+          "description": "Cursor AI code editor",
+          "tags": ["cursor", "курсор", "код", "нейросети", "ии"],
+          "domains": [
+            "cursor.com",
+            "*.cursor.com",
+            "cursor.sh",
+            "*.cursor.sh"
+          ]
+        },
+        {
+          "id": "windsurf-codeium",
+          "name": "Windsurf / Codeium",
+          "description": "Windsurf IDE & Codeium AI",
+          "tags": ["windsurf", "codeium", "виндсерф", "кодиум", "код", "нейросети"],
+          "domains": [
+            "windsurf.com",
+            "*.windsurf.com",
+            "codeium.com",
+            "*.codeium.com"
+          ]
+        },
+        {
+          "id": "perplexity",
+          "name": "Perplexity",
+          "description": "Perplexity AI search",
+          "tags": ["perplexity", "перплексити", "поиск", "нейросети", "ии"],
+          "domains": [
+            "perplexity.ai",
+            "*.perplexity.ai",
+            "pplx.ai",
+            "*.pplx.ai"
+          ]
+        },
+        {
+          "id": "grok-xai",
+          "name": "Grok (xAI)",
+          "description": "Grok chat & xAI API",
+          "tags": ["grok", "xai", "грок", "нейросети", "ии"],
+          "domains": [
+            "grok.com",
+            "*.grok.com",
+            "x.ai",
+            "*.x.ai"
+          ]
+        },
+        {
+          "id": "midjourney",
+          "name": "Midjourney",
+          "description": "Midjourney AI image generation",
+          "tags": ["midjourney", "mj", "миджорни", "картинки", "нейросети", "ии"],
+          "domains": [
+            "midjourney.com",
+            "*.midjourney.com"
+          ]
+        },
+        {
+          "id": "deepseek",
+          "name": "DeepSeek",
+          "description": "DeepSeek chat & API",
+          "tags": ["deepseek", "дипсик", "нейросети", "ии"],
+          "domains": [
+            "deepseek.com",
+            "*.deepseek.com"
+          ]
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral AI",
+          "description": "Le Chat & Mistral API",
+          "tags": ["mistral", "lechat", "мистраль", "нейросети", "ии"],
+          "domains": [
+            "mistral.ai",
+            "*.mistral.ai"
+          ]
+        },
+        {
+          "id": "huggingface",
+          "name": "Hugging Face",
+          "description": "Models, datasets & Spaces",
+          "tags": ["huggingface", "hf", "хаггингфейс", "модели", "нейросети", "ии"],
+          "domains": [
+            "huggingface.co",
+            "*.huggingface.co",
+            "hf.co",
+            "*.hf.co"
+          ]
+        },
+        {
+          "id": "suno",
+          "name": "Suno AI",
+          "description": "Suno AI music generation",
+          "tags": ["suno", "суно", "музыка", "нейросети", "ии"],
+          "domains": [
+            "suno.com",
+            "*.suno.com",
+            "suno.ai",
+            "*.suno.ai"
+          ]
+        },
+        {
+          "id": "elevenlabs",
+          "name": "ElevenLabs",
+          "description": "AI voice synthesis & dubbing",
+          "tags": ["elevenlabs", "voice", "голос", "озвучка", "нейросети", "ии"],
+          "domains": [
+            "elevenlabs.io",
+            "*.elevenlabs.io"
+          ]
+        },
+        {
+          "id": "runway",
+          "name": "Runway ML",
+          "description": "Runway AI video generation",
+          "tags": ["runway", "ранвей", "видео", "нейросети", "ии"],
+          "domains": [
+            "runwayml.com",
+            "*.runwayml.com"
+          ]
+        },
+        {
+          "id": "poe",
+          "name": "Poe",
+          "description": "Quora Poe multi-model AI chat",
+          "tags": ["poe", "поэ", "нейросети", "ии"],
+          "domains": [
+            "poe.com",
+            "*.poe.com"
+          ]
+        },
+        {
+          "id": "character-ai",
+          "name": "Character.AI",
+          "description": "Character.AI conversational bots",
+          "tags": ["character", "cai", "нейросети", "ии"],
+          "domains": [
+            "character.ai",
+            "*.character.ai"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "media-entertainment",
+      "name": "Media & Entertainment",
+      "description": "Video streaming, social networks, music, games & trackers",
+      "services": [
+        {
+          "id": "youtube",
+          "name": "YouTube",
+          "description": "YouTube video, thumbnails & CDN",
+          "tags": ["youtube", "yt", "ютуб", "ютьюб", "видео", "медиа"],
+          "domains": [
+            "youtube.com",
+            "*.youtube.com",
+            "youtu.be",
+            "googlevideo.com",
+            "*.googlevideo.com",
+            "ytimg.com",
+            "*.ytimg.com",
+            "yt3.ggpht.com",
+            "youtubei.googleapis.com",
+            "youtube-nocookie.com",
+            "*.youtube-nocookie.com"
+          ]
+        },
+        {
+          "id": "instagram",
+          "name": "Instagram",
+          "description": "Instagram feed, Reels & media CDN",
+          "tags": ["instagram", "insta", "ig", "инста", "инстаграм", "соцсети"],
+          "domains": [
+            "instagram.com",
+            "*.instagram.com",
+            "cdninstagram.com",
+            "*.cdninstagram.com",
+            "ig.me",
+            "*.ig.me"
+          ]
+        },
+        {
+          "id": "x-twitter",
+          "name": "X / Twitter",
+          "description": "X (Twitter) & media CDN",
+          "tags": ["twitter", "x", "твиттер", "икс", "соцсети"],
+          "domains": [
+            "x.com",
+            "*.x.com",
+            "twitter.com",
+            "*.twitter.com",
+            "twimg.com",
+            "*.twimg.com",
+            "t.co"
+          ]
+        },
+        {
+          "id": "facebook",
+          "name": "Facebook",
+          "description": "Facebook, Messenger & fbcdn",
+          "tags": ["facebook", "fb", "фейсбук", "фб", "соцсети"],
+          "domains": [
+            "facebook.com",
+            "*.facebook.com",
+            "fb.com",
+            "*.fb.com",
+            "fbcdn.net",
+            "*.fbcdn.net",
+            "messenger.com",
+            "*.messenger.com"
+          ]
+        },
+        {
+          "id": "netflix",
+          "name": "Netflix",
+          "description": "Netflix streaming & CDN",
+          "tags": ["netflix", "нетфликс", "кино", "сериалы", "медиа"],
+          "domains": [
+            "netflix.com",
+            "*.netflix.com",
+            "nflxvideo.net",
+            "*.nflxvideo.net",
+            "nflximg.net",
+            "*.nflximg.net",
+            "nflxext.com",
+            "*.nflxext.com",
+            "nflxso.net",
+            "*.nflxso.net"
+          ]
+        },
+        {
+          "id": "spotify",
+          "name": "Spotify",
+          "description": "Spotify music streaming & CDN",
+          "tags": ["spotify", "спотифай", "музыка", "медиа"],
+          "domains": [
+            "spotify.com",
+            "*.spotify.com",
+            "scdn.co",
+            "*.scdn.co",
+            "spotifycdn.com",
+            "*.spotifycdn.com"
+          ]
+        },
+        {
+          "id": "soundcloud",
+          "name": "SoundCloud",
+          "description": "SoundCloud audio streaming",
+          "tags": ["soundcloud", "саундклауд", "музыка", "медиа"],
+          "domains": [
+            "soundcloud.com",
+            "*.soundcloud.com",
+            "sndcdn.com",
+            "*.sndcdn.com"
+          ]
+        },
+        {
+          "id": "twitch",
+          "name": "Twitch",
+          "description": "Twitch live streams & video CDN",
+          "tags": ["twitch", "твич", "стримы", "медиа"],
+          "domains": [
+            "twitch.tv",
+            "*.twitch.tv",
+            "ttvnw.net",
+            "*.ttvnw.net",
+            "jtvnw.net",
+            "*.jtvnw.net"
+          ]
+        },
+        {
+          "id": "patreon",
+          "name": "Patreon",
+          "description": "Patreon creator memberships",
+          "tags": ["patreon", "патреон", "медиа"],
+          "domains": [
+            "patreon.com",
+            "*.patreon.com",
+            "patreonusercontent.com",
+            "*.patreonusercontent.com"
+          ]
+        },
+        {
+          "id": "linkedin",
+          "name": "LinkedIn",
+          "description": "LinkedIn professional network",
+          "tags": ["linkedin", "линкедин", "работа", "соцсети"],
+          "domains": [
+            "linkedin.com",
+            "*.linkedin.com",
+            "licdn.com",
+            "*.licdn.com"
+          ]
+        },
+        {
+          "id": "medium",
+          "name": "Medium",
+          "description": "Medium articles & blogs",
+          "tags": ["medium", "медиум", "статьи", "блоги"],
+          "domains": [
+            "medium.com",
+            "*.medium.com"
+          ]
+        },
+        {
+          "id": "canva",
+          "name": "Canva",
+          "description": "Canva online design platform",
+          "tags": ["canva", "канва", "дизайн"],
+          "domains": [
+            "canva.com",
+            "*.canva.com",
+            "canva.cn",
+            "*.canva.cn"
+          ]
+        },
+        {
+          "id": "rutracker",
+          "name": "RuTracker",
+          "description": "RuTracker forum & tracker",
+          "tags": ["rutracker", "рутрекер", "торрент", "трекер"],
+          "domains": [
+            "rutracker.org",
+            "*.rutracker.org",
+            "rutracker.net",
+            "*.rutracker.net"
+          ]
+        },
+        {
+          "id": "hdrezka",
+          "name": "HDRezka",
+          "description": "HDRezka online cinema",
+          "tags": ["hdrezka", "rezka", "резка", "кино", "сериалы"],
+          "domains": [
+            "rezka.ag",
+            "*.rezka.ag",
+            "hdrezka.ag",
+            "*.hdrezka.ag",
+            "hdrezka.co",
+            "*.hdrezka.co"
+          ]
+        },
+        {
+          "id": "lostfilm",
+          "name": "LostFilm",
+          "description": "LostFilm TV series",
+          "tags": ["lostfilm", "лостфильм", "сериалы"],
+          "domains": [
+            "lostfilm.tv",
+            "*.lostfilm.tv"
+          ]
+        },
+        {
+          "id": "chess-com",
+          "name": "Chess.com",
+          "description": "Chess.com online chess",
+          "tags": ["chess", "шахматы", "игры"],
+          "domains": [
+            "chess.com",
+            "*.chess.com",
+            "chesscomfiles.com",
+            "*.chesscomfiles.com"
+          ]
+        },
+        {
+          "id": "roblox",
+          "name": "Roblox",
+          "description": "Roblox platform & CDN",
+          "tags": ["roblox", "роблокс", "игры"],
+          "domains": [
+            "roblox.com",
+            "*.roblox.com",
+            "rbxcdn.com",
+            "*.rbxcdn.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blocked-news",
+      "name": "Blocked News & Media",
+      "description": "Independent and international news outlets restricted in RU",
+      "services": [
+        {
+          "id": "meduza",
+          "name": "Meduza",
+          "description": "Meduza news",
+          "tags": ["meduza", "медуза", "новости", "сми"],
+          "domains": [
+            "meduza.io",
+            "*.meduza.io"
+          ]
+        },
+        {
+          "id": "bbc",
+          "name": "BBC News",
+          "description": "BBC & BBC Russian",
+          "tags": ["bbc", "бибиси", "новости", "сми"],
+          "domains": [
+            "bbc.com",
+            "*.bbc.com",
+            "bbc.co.uk",
+            "*.bbc.co.uk",
+            "bbci.co.uk",
+            "*.bbci.co.uk"
+          ]
+        },
+        {
+          "id": "deutsche-welle",
+          "name": "Deutsche Welle (DW)",
+          "description": "DW news & broadcasts",
+          "tags": ["dw", "deutsche welle", "дв", "новости", "сми"],
+          "domains": [
+            "dw.com",
+            "*.dw.com"
+          ]
+        },
+        {
+          "id": "svoboda-currenttime",
+          "name": "Radio Svoboda / Current Time",
+          "description": "RFE/RL & Current Time",
+          "tags": ["svoboda", "currenttime", "rferl", "свобода", "настоящее время", "новости", "сми"],
+          "domains": [
+            "svoboda.org",
+            "*.svoboda.org",
+            "currenttime.tv",
+            "*.currenttime.tv",
+            "rferl.org",
+            "*.rferl.org"
+          ]
+        },
+        {
+          "id": "tv-rain",
+          "name": "TV Rain (Dozhd)",
+          "description": "TV Rain news channel",
+          "tags": ["tvrain", "dozhd", "дождь", "новости", "сми"],
+          "domains": [
+            "tvrain.tv",
+            "*.tvrain.tv",
+            "tvrain.ru",
+            "*.tvrain.ru"
+          ]
+        },
+        {
+          "id": "novaya-gazeta",
+          "name": "Novaya Gazeta Europe",
+          "description": "Novaya Gazeta & Novaya Europe",
+          "tags": ["novaya", "новая газета", "новости", "сми"],
+          "domains": [
+            "novayagazeta.eu",
+            "*.novayagazeta.eu",
+            "novayagazeta.ru",
+            "*.novayagazeta.ru"
+          ]
+        },
+        {
+          "id": "the-insider",
+          "name": "The Insider",
+          "description": "The Insider investigative journalism",
+          "tags": ["insider", "инсайдер", "новости", "сми"],
+          "domains": [
+            "theins.ru",
+            "*.theins.ru",
+            "theins.press",
+            "*.theins.press"
+          ]
+        },
+        {
+          "id": "mediazona",
+          "name": "Mediazona",
+          "description": "Mediazona news",
+          "tags": ["mediazona", "медиазона", "новости", "сми"],
+          "domains": [
+            "zona.media",
+            "*.zona.media"
+          ]
+        },
+        {
+          "id": "istories",
+          "name": "Important Stories (iStories)",
+          "description": "Vazhnye Istorii investigative media",
+          "tags": ["istories", "важные истории", "новости", "сми"],
+          "domains": [
+            "istories.media",
+            "*.istories.media"
+          ]
+        },
+        {
+          "id": "holod-verstka",
+          "name": "Holod & Verstka",
+          "description": "Holod and Verstka independent media",
+          "tags": ["holod", "verstka", "холод", "верстка", "новости", "сми"],
+          "domains": [
+            "holod.media",
+            "*.holod.media",
+            "verstka.media",
+            "*.verstka.media"
+          ]
+        },
+        {
+          "id": "euronews",
+          "name": "Euronews",
+          "description": "Euronews international news",
+          "tags": ["euronews", "евроньюс", "новости", "сми"],
+          "domains": [
+            "euronews.com",
+            "*.euronews.com"
+          ]
+        },
+        {
+          "id": "moscow-times",
+          "name": "The Moscow Times",
+          "description": "The Moscow Times",
+          "tags": ["moscow times", "москоу таймс", "новости", "сми"],
+          "domains": [
+            "themoscowtimes.com",
+            "*.themoscowtimes.com",
+            "moscowtimes.ru",
+            "*.moscowtimes.ru"
+          ]
+        }
+      ]
+    }
+  ]
+}

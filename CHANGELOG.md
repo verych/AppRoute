@@ -552,3 +552,28 @@
     - `BEFORE_v0.9.8`: `cpuDeltaMs=15328.1` (>130% CPU), `svcTcpSockets=12551`, память `52.4 -> 110.1 MB`, `v6FastReset=0/5`, `slowEvents=2` (`WintunSlowPacketLoop packets=27294 busyMs=9525 evals=8218 evalAvgUs=1149 evalMaxMs=60` - точное совпадение с диагностикой пользователя).
     - `AFTER_develop`: `cpuDeltaMs=93.8` (<1% CPU, снижение в 163x), `svcTcpSockets=5`, память `50.7 -> 51.4 MB`, `v6FastReset=5/5`, `slowEvents=0`.
 - Точка возобновления: правки готовы в ветке `develop`; при необходимости можно закоммитить и собрать тестовый MSI `0.9.9` для проверки на хосте.
+
+## 18.12.2026, 14:42 МСК, каталог доменных пресетов в репозитории, автообновление и UX-редактор доменов (ветка develop)
+
+- Статус: завершено и проверено в `AppRoute-Lab`.
+- Цель: добавить в репозиторий единый каталог доменных пресетов (`presets/domain-presets.json`), встроить его в сборку AppRoute с возможностью обновления по кнопке прямо из GitHub, переработать окно `DomainsEditorWindow` с боковой панелью категорий/чекбоксов/поиска, а также исправить критичный баг отложенной SNI-инспекции и лимит доменов на правило для полноценной работы пресетов в Chrome и других приложениях.
+- Изменения:
+  - [presets/domain-presets.json](presets/domain-presets.json): создан единый репозиторийный каталог (версия `2026.12.18`, 4 категории, 55 отдельных сервисов с RU/EN поисковыми тегами):
+    - `Calls & Messengers` (9): Google Meet, Telegram, WhatsApp, Discord, Signal, Viber, Zoom, Microsoft Teams / Skype, Slack.
+    - `AI & Neural Networks` (17): ChatGPT / OpenAI / Codex, Claude (Anthropic), Gemini & Google AI Studio, GitHub Copilot, Cursor AI, Windsurf / Codeium, Perplexity, Grok (xAI), Midjourney, DeepSeek, Mistral AI, Hugging Face, Suno AI, ElevenLabs, Runway ML, Poe, Character.AI.
+    - `Media & Entertainment` (17): YouTube, Instagram, X / Twitter, Facebook, Netflix, Spotify, SoundCloud, Twitch, Patreon, LinkedIn, Medium, Canva, RuTracker, HDRezka, LostFilm, Chess.com, Roblox.
+    - `Blocked News & Media` (12): Meduza, BBC News, Deutsche Welle, Radio Svoboda / Current Time, TV Rain (Dozhd), Novaya Gazeta Europe, The Insider, Mediazona, Important Stories, Holod & Verstka, Euronews, The Moscow Times.
+  - [src/AppRoute.Core/DomainPresetCatalog.cs](src/AppRoute.Core/DomainPresetCatalog.cs) и [src/AppRoute.Core/AppRoute.Core.csproj](src/AppRoute.Core/AppRoute.Core.csproj): каталог встраивается как `EmbeddedResource` (работает офлайн сразу после установки) и обновляется по кнопке с GitHub (`raw.githubusercontent.com/verych/AppRoute/main|develop/presets/domain-presets.json`) с валидацией схемы/доменов и атомарным сохранением в `%LOCALAPPDATA%\AppRoute\domain-presets.json`; добавлена логика переключения пресетов/категорий с защитой общих доменов и три-состоянием (`None` / `Partial` / `Full`).
+  - [src/AppRoute.Core/PolicyCompiler.cs](src/AppRoute.Core/PolicyCompiler.cs): лимит доменов на правило вынесен в `MaxDomainsPerRule = 2048` (чтобы можно было включать десятки пресетов в одном правиле браузера).
+  - [src/AppRoute.Wintun/WintunTunnelEngine.cs](src/AppRoute.Wintun/WintunTunnelEngine.cs): исправлен баг SNI-инспекции - теперь при наличии доменных правил у процесса любые не-Proxy TCP-потоки переводятся в `DeferredForDomainInspection` (без преждевременного прямого `StartDirectPreconnect` до чтения TLS SNI), а QUIC (UDP 443) отклоняется для мгновенного переключения браузера на TCP TLS 443 с точным SNI-матчингом (WebRTC-звонки на других UDP-портах не затрагиваются).
+  - [src/AppRoute.UI/DomainsEditorWindow.xaml](src/AppRoute.UI/DomainsEditorWindow.xaml) и [src/AppRoute.UI/DomainsEditorWindow.xaml.cs](src/AppRoute.UI/DomainsEditorWindow.xaml.cs): переработан редактор доменов в двухпанельный интерфейс с ресайз-разделителем: слева панель `// SERVICE PRESETS` (кнопка `Update` из GitHub со статусом и версией, мгновенный поиск по названию/доменам/RU+EN тегам, чипсы-фильтры по категориям и `Selected (N)`, сворачиваемые категории со счетчиком `выбрано / всего` и кнопкой `All/None`, двухколоночные карточки-чекбоксы с тултипом списка доменов), справа `// ACTIVE DOMAINS` с ручным добавлением, фильтром и виртуализированным списком.
+  - [tests/AppRoute.Tests/Program.cs](tests/AppRoute.Tests/Program.cs): добавлены 2 новых unit-теста (`DomainPresetCatalogBundledAndToggleAsync`, `DomainPresetRemoteUpdateAndCacheAsync`).
+- Проверка в `AppRoute-Lab`:
+  - `dotnet build AppRoute.slnx`: `0` предупреждений, `0` ошибок.
+  - `AppRoute.Tests.exe`: `47/47 passed`.
+  - WPF smoke-тест `DomainsEditorWindow`: `UI_DOMAINS_SMOKE_OK categoriesAll=4 categoriesTele=1 initialDomains=2`.
+  - Сборка и живая проверка релиза `0.9.9`: установка MSI `exit=0`, `elapsed=4.07s`, `AppRouteLabService=Running`, `fileVer=1.0.99.48849`, `AppRoute.Cli.exe service-status` вернул `State=Ready Backend=Wintun RelayHealthy=1`; чистое удаление `exit=0`.
+  - Артефакты `0.9.9` в `releases\`:
+    - `AppRoute-0.9.9-win-x64.msi` (`4.11 MB`, `SHA-256: 5DBB6886E34A4F9E59E38FFB121C03E2A090655F281F8D4592345C9E5D07DAA9`)
+    - `AppRoute-0.9.9-win-x64.zip` (`3.10 MB`, `SHA-256: EFDC53AA5CB8B192BAD065181FD342F467011B84B4FF3CEE5C75FAADFCC703B0`)
+- Точка возобновления: изменения запушены в `develop` и влиты в `main`.

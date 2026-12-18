@@ -1,7 +1,11 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\AppRoute.Contracts\AppRoute.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\presets\domain-presets.json" LogicalName="AppRoute.Core.domain-presets.json" />
   </ItemGroup>
 
   <PropertyGroup>

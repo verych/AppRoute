@@ -930,12 +930,20 @@ public sealed class WintunTunnelEngine : IAsyncDisposable
             remotePort,
             protocol));
 
-        // If TCP and process has domain-conditioned rules, defer final evaluation to HandleAcceptedTcpAsync (SNI/HTTP Host).
-        if (protocol == TransportProtocol.Tcp &&
-            decision.Action == RouteAction.Block &&
+        // If this process has domain-conditioned rules, defer TCP evaluation to HandleAcceptedTcpAsync
+        // (so we never attempt a direct pre-connect before reading TLS SNI / HTTP Host) and drop QUIC
+        // (UDP 443) so browsers cleanly fall back to TCP TLS 443 where SNI matching applies.
+        if (decision.Action != RouteAction.Proxy &&
             state.Policy.HasDomainRulesForProcess(proc.Identity, proc.VerifiedAncestors))
         {
-            decision = new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "DeferredForDomainInspection");
+            if (protocol == TransportProtocol.Tcp)
+            {
+                decision = new PolicyDecision(RouteAction.SystemDefault, null, null, state.Generation, "DeferredForDomainInspection");
+            }
+            else if (protocol == TransportProtocol.Udp && remotePort == 443)
+            {
+                decision = new PolicyDecision(RouteAction.Block, null, null, state.Generation, "QuicDeferredToTcpForDomainRules");
+            }
         }
 
         if (state.FailClosed && decision.Action == RouteAction.Proxy)

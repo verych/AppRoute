@@ -133,7 +133,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="{Binding ActivityNotice}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="AppRoute v0.9.8 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="16,0,0,0" />
+            <TextBlock Grid.Column="1" Text="AppRoute v0.9.9 · Wintun/WFP" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="16,0,0,0" />
         </Grid>
 
         <!-- Main Navigation Tabs -->

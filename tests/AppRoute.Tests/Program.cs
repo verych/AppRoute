@@ -62,7 +62,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("StrangeVPN companion registry reconciles online, offline, reactivation, and route swaps", CompanionRegistryReconcileLifecycleAsync),
     ("Wintun table buffer sizing prevents LOH growth and route matching excludes tunnel LUID", WintunTableBufferSizingAndRouteMatchAsync),
     ("Wintun self-process loop guard blocks looped SYN with RST without tracking flow", WintunSelfProcessLoopGuardAsync),
-    ("CompiledPolicy O(1) process fast path preserves inheritance and path normalization", CompiledPolicyFastPathAndNormalizationAsync)
+    ("CompiledPolicy O(1) process fast path preserves inheritance and path normalization", CompiledPolicyFastPathAndNormalizationAsync),
+    ("Domain preset catalog loads bundled presets, toggles cleanly, and compiles all domains in one rule", DomainPresetCatalogBundledAndToggleAsync),
+    ("Domain preset updater fetches with URL fallback, caches atomically, and recovers from corrupt cache", DomainPresetRemoteUpdateAndCacheAsync)
 };
 var failures = 0;
 foreach (var test in tests)
@@ -1711,6 +1713,154 @@ static Task CompiledPolicyFastPathAndNormalizationAsync()
     var d3 = policy.Evaluate(new ConnectionRequest(invalidExt, [], IPAddress.Parse("1.1.1.1"), 443, TransportProtocol.Tcp));
     Check(d3.Action == RouteAction.Block && d3.Reason == "InvalidProcessPath", "Non-exe path must still be rejected.");
     return Task.CompletedTask;
+}
+
+static Task DomainPresetCatalogBundledAndToggleAsync()
+{
+    var catalog = DomainPresetStore.LoadBundled();
+    Check(catalog.SchemaVersion == 1 && catalog.Categories.Count >= 4, "Expected at least 4 preset categories.");
+    var all = catalog.AllServices;
+    Check(all.Count >= 40, $"Expected curated catalog of >=40 services, got {all.Count}.");
+
+    // Verify key requested services exist and bilingual search works.
+    var callsCat = catalog.Categories.Single(c => c.Id == "calls-messengers");
+    var aiCat = catalog.Categories.Single(c => c.Id == "ai-neural");
+    var mediaCat = catalog.Categories.Single(c => c.Id == "media-entertainment");
+    var newsCat = catalog.Categories.Single(c => c.Id == "blocked-news");
+
+    var tg = callsCat.Services.Single(s => s.Id == "telegram");
+    var meet = callsCat.Services.Single(s => s.Id == "google-meet");
+    var claude = aiCat.Services.Single(s => s.Id == "anthropic-claude");
+    var yt = mediaCat.Services.Single(s => s.Id == "youtube");
+    var meduza = newsCat.Services.Single(s => s.Id == "meduza");
+
+    Check(DomainPresetStore.MatchesQuery(callsCat, tg, "телега"), "RU tag search for Telegram failed.");
+    Check(DomainPresetStore.MatchesQuery(callsCat, meet, "meet"), "Search for Google Meet failed.");
+    Check(DomainPresetStore.MatchesQuery(aiCat, claude, "клод"), "RU tag search for Claude failed.");
+    Check(DomainPresetStore.MatchesQuery(mediaCat, yt, "ютуб"), "RU tag search for YouTube failed.");
+    Check(DomainPresetStore.MatchesQuery(newsCat, meduza, "медуза"), "RU tag search for Meduza failed.");
+
+    // Toggle on -> Full, remove 1 domain -> Partial, toggle off -> removes preset domains while keeping custom domains.
+    IReadOnlyList<string> cur = ["custom.example.org"];
+    cur = DomainPresetStore.ApplyPresetToggle(cur, yt, isChecked: true, all);
+    Check(DomainPresetStore.GetSelectionState(cur, yt) == PresetSelectionState.Full, "YouTube should be Full.");
+    Check(cur.Contains("custom.example.org"), "Custom domain must be preserved.");
+
+    var partialList = cur.Where(d => d != "youtu.be").ToList();
+    Check(DomainPresetStore.GetSelectionState(partialList, yt) == PresetSelectionState.Partial, "Removing one domain should yield Partial.");
+
+    cur = DomainPresetStore.ApplyPresetToggle(cur, yt, isChecked: false, all);
+    Check(DomainPresetStore.GetSelectionState(cur, yt) == PresetSelectionState.None, "Unchecking YouTube should remove its domains.");
+    Check(cur.SequenceEqual(["custom.example.org"]), "Only custom domain should remain after unchecking YouTube.");
+
+    // Shared domain protection across two presets.
+    var svcA = new DomainPresetService("a", "A", null, [], ["shared.example.com", "only-a.example.com"]);
+    var svcB = new DomainPresetService("b", "B", null, [], ["shared.example.com", "only-b.example.com"]);
+    IReadOnlyList<string> sharedCur = [];
+    sharedCur = DomainPresetStore.ApplyPresetToggle(sharedCur, svcA, true, [svcA, svcB]);
+    sharedCur = DomainPresetStore.ApplyPresetToggle(sharedCur, svcB, true, [svcA, svcB]);
+    sharedCur = DomainPresetStore.ApplyPresetToggle(sharedCur, svcA, false, [svcA, svcB]);
+    Check(sharedCur.Contains("shared.example.com") && sharedCur.Contains("only-b.example.com") && !sharedCur.Contains("only-a.example.com"),
+        "Unchecking preset A must preserve shared domain still required by checked preset B.");
+
+    // Compiling ALL bundled preset domains into a single Chrome rule must succeed (tests MaxDomainsPerRule).
+    var allDomains = all.SelectMany(s => s.Domains).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    var proxyId = Guid.NewGuid();
+    var compiled = PolicyCompiler.Compile(new PolicyDefinition(
+        1,
+        [new RuleDefinition(Guid.NewGuid(), 10, @"C:\Program Files\Google\Chrome\Application\chrome.exe", true, RouteAction.Proxy, proxyId, DestinationDomains: allDomains)],
+        [new ProxyDefinition(proxyId, "local", ProxyProtocol.Socks5, "127.0.0.1", 1080, false)]));
+    var ytMatch = compiled.Evaluate(new ConnectionRequest(
+        new ProcessIdentity(50, 100, @"C:\Program Files\Google\Chrome\Application\chrome.exe", null),
+        [],
+        IPAddress.Parse("142.250.74.206"),
+        443,
+        TransportProtocol.Tcp,
+        "www.youtube.com"));
+    Check(ytMatch.Action == RouteAction.Proxy && ytMatch.ProxyId == proxyId, "Compiled rule with all preset domains must match www.youtube.com.");
+    return Task.CompletedTask;
+}
+
+static async Task DomainPresetRemoteUpdateAndCacheAsync()
+{
+    var tmpCache = Path.Combine(Path.GetTempPath(), $"approute-presets-{Guid.NewGuid():N}.json");
+    var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+    const string remoteJson = """
+    {
+      "schemaVersion": 1,
+      "version": "2099.01.01",
+      "updatedUtc": "2099-01-01T00:00:00Z",
+      "categories": [
+        {
+          "id": "test-cat",
+          "name": "Test Category",
+          "services": [
+            {
+              "id": "test-svc",
+              "name": "Test Service",
+              "tags": ["test"],
+              "domains": ["example.com", "*.example.com"]
+            }
+          ]
+        }
+      ]
+    }
+    """;
+
+    var serverTask = Task.Run(async () =>
+    {
+        for (var reqIndex = 0; reqIndex < 2; reqIndex++)
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            await using var stream = client.GetStream();
+            var reqBuf = new byte[2048];
+            var n = await stream.ReadAsync(reqBuf);
+            var reqText = Encoding.ASCII.GetString(reqBuf, 0, n);
+            if (reqText.Contains("/missing.json", StringComparison.Ordinal))
+            {
+                await stream.WriteAsync("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray());
+            }
+            else
+            {
+                var body = Encoding.UTF8.GetBytes(remoteJson);
+                var header = Encoding.ASCII.GetBytes(
+                    $"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+                await stream.WriteAsync(header);
+                await stream.WriteAsync(body);
+            }
+        }
+    });
+
+    try
+    {
+        var urls = new[]
+        {
+            $"http://127.0.0.1:{port}/missing.json",
+            $"http://127.0.0.1:{port}/domain-presets.json"
+        };
+        var update = await DomainPresetStore.UpdateFromRemoteAsync(urls: urls, cachePath: tmpCache);
+        Check(update.Changed && update.Catalog.Version == "2099.01.01", "Remote preset update failed.");
+        Check(File.Exists(tmpCache), "Updated preset cache file was not saved.");
+
+        var loaded = DomainPresetStore.LoadEffective(tmpCache);
+        Check(loaded.Catalog.Version == "2099.01.01" && loaded.Source == "GitHub cache",
+            $"Expected cached catalog v2099.01.01, got {loaded.Catalog.Version} ({loaded.Source}).");
+
+        // Corrupt cache file must fall back cleanly to bundled catalog.
+        File.WriteAllText(tmpCache, "{ corrupt json");
+        var fallback = DomainPresetStore.LoadEffective(tmpCache);
+        Check(fallback.Source == "Bundled" && fallback.Catalog.Categories.Count >= 4,
+            "Corrupt local cache must fall back to bundled preset catalog.");
+    }
+    finally
+    {
+        listener.Stop();
+        try { await serverTask.WaitAsync(TimeSpan.FromSeconds(2)); } catch { }
+        if (File.Exists(tmpCache)) File.Delete(tmpCache);
+    }
 }
 
 sealed class FakeAdapterDnsBackend(params AdapterDnsState[] initial) : IAdapterDnsBackend
